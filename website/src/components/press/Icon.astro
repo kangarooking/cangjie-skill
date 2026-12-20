@@ -1,0 +1,17 @@
+---
+import { withBase } from "@/lib/urls";
+interface Props {
+  name: string;
+}
+const { name } = Astro.props;
+---
+
+<img
+  aria-hidden="true"
+  alt=""
+  class="press-icon"
+  src={withBase("/press/icons/" + name + ".svg")}
+  width="20"
+  height="20"
+  draggable="false"
+/>

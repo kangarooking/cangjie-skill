@@ -1,72 +1,231 @@
 ---
 import { withBase } from "@/lib/urls";
+import {
+  CANONICAL_ORIGIN,
+  canonicalUrl,
+  serializeJsonLd,
+  SITE_NAME,
+  socialImageUrl,
+  type SeoNode,
+} from "@/lib/seo";
 import "@/styles/global.css";
 
+import ContactLinks from "@/components/press/ContactLinks.astro";
+import ContactCard from "@/components/press/ContactCard.astro";
+
 interface Props {
+  exhibition?: boolean;
   title: string;
   description: string;
+  image?: string;
+  imageAlt?: string;
+  schemaType?: string;
+  schema?: Record<string, unknown>;
+  extraSchema?: SeoNode[];
+  noindex?: boolean;
 }
 
-const { title, description } = Astro.props;
+const {
+  exhibition = false,
+  title,
+  description,
+  image,
+  imageAlt = "仓颉 Skill · 把知识，变成动词。",
+  schemaType = "WebPage",
+  schema = {},
+  extraSchema = [],
+  noindex = false,
+} = Astro.props;
 const currentPath = Astro.url.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ""), "") || "/";
+const canonical = canonicalUrl(currentPath);
+const socialImage = socialImageUrl(image);
+const organizationId = `${CANONICAL_ORIGIN}/#organization`;
+const websiteId = `${CANONICAL_ORIGIN}/#website`;
+const webpageId = `${canonical}#webpage`;
+const structuredData = serializeJsonLd({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": organizationId,
+      name: SITE_NAME,
+      alternateName: "Cangjie Skill",
+      url: `${CANONICAL_ORIGIN}/`,
+      logo: {
+        "@type": "ImageObject",
+        url: `${CANONICAL_ORIGIN}/brand/kangarooking-logo.jpg`,
+        width: 320,
+        height: 320,
+      },
+      description: "把书籍、长视频、播客和课程蒸馏成可安装、可调用、可复用的 Agent Skills。",
+      sameAs: ["https://github.com/kangarooking/cangjie-skill"],
+    },
+    {
+      "@type": "WebSite",
+      "@id": websiteId,
+      url: `${CANONICAL_ORIGIN}/`,
+      name: SITE_NAME,
+      alternateName: "Cangjie Skill",
+      description: "开源 Agent Skills 中文知识库、安装教程与 Skill Pack Registry。",
+      inLanguage: "zh-CN",
+      publisher: { "@id": organizationId },
+    },
+    {
+      "@type": schemaType,
+      "@id": webpageId,
+      url: canonical,
+      name: title,
+      description,
+      inLanguage: "zh-CN",
+      isPartOf: { "@id": websiteId },
+      about: { "@id": organizationId },
+      primaryImageOfPage: {
+        "@type": "ImageObject",
+        url: socialImage,
+      },
+      ...schema,
+    },
+    ...extraSchema,
+  ],
+});
+const googleSiteVerification = import.meta.env.PUBLIC_GOOGLE_SITE_VERIFICATION;
+const baiduSiteVerification = import.meta.env.PUBLIC_BAIDU_SITE_VERIFICATION;
 const navigation = [
   { href: "/learn", label: "使用教程" },
-  { href: "/skills", label: "Skills" },
+  { href: "/skills", label: "技能库" },
   { href: "/submit", label: "提交 Skill" },
 ];
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class:list={{ exhibition }}>
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <link
+      rel="preload"
+      as="font"
+      crossorigin="anonymous"
+      type="font/woff2"
+      href={withBase("/press/fonts/Song.woff2")}
+    />
+    {
+      exhibition && (
+        <link
+          rel="preload"
+          as="font"
+          crossorigin="anonymous"
+          type="font/woff2"
+          href={withBase("/press/fonts/Bodoni-Italic.woff2")}
+        />
+      )
+    }
+    {exhibition && <link rel="preload" as="image" href={withBase("/press/art/objects.webp")} />}
+    <slot name="head" />
     <meta name="description" content={description} />
+    <meta name="author" content="仓颉 Skill 开源社区" />
+    <meta
+      name="robots"
+      content={noindex
+        ? "noindex, follow"
+        : "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"}
+    />
+    {googleSiteVerification && <meta name="google-site-verification" content={googleSiteVerification} />}
+    {baiduSiteVerification && <meta name="baidu-site-verification" content={baiduSiteVerification} />}
     <meta name="generator" content={Astro.generator} />
-    <link rel="icon" href={`data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%23111210%22/><text y=%22.78em%22 x=%22.18em%22 font-size=%2272%22 fill=%22white%22>仓</text></svg>`} />
+    <link rel="canonical" href={canonical} />
+    <link rel="apple-touch-icon" href={withBase("/brand/kangarooking-logo.jpg")} />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={socialImage} />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="720" />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={socialImage} />
+    <script is:inline type="application/ld+json" set:html={structuredData} />
+    <link
+      rel="icon"
+      href={`data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%23111210%22/><text y=%22.78em%22 x=%22.18em%22 font-size=%2272%22 fill=%22white%22>仓</text></svg>`}
+    />
     <title>{title}</title>
   </head>
   <body>
     <a class="skip-link" href="#main-content">跳到正文</a>
-    <header class="site-header">
-      <div class="shell header-inner">
-        <a class="brand" href={withBase("/")} aria-label="仓颉 Skill 首页">
-          <span class="brand-mark" aria-hidden="true">仓</span>
-          <span>仓颉 Skill</span>
-        </a>
-        <nav class="site-nav" aria-label="主导航">
-          {navigation.map((item) => (
-            <a
-              href={withBase(item.href)}
-              aria-current={currentPath.startsWith(item.href) ? "page" : undefined}
-            >
-              {item.label}
+    {
+      !exhibition && (
+        <header class="site-header">
+          <div class="shell header-inner">
+            <a class="brand" href={withBase("/")} aria-label="仓颉 Skill 首页">
+              <span class="brand-mark" aria-hidden="true">
+                仓
+              </span>
+              <span>仓颉 Skill</span>
             </a>
-          ))}
-          <a class="github-link" href="https://github.com/kangarooking/cangjie-skill" target="_blank" rel="noreferrer">
-            GitHub ↗
-          </a>
-        </nav>
-      </div>
-    </header>
+            <nav class="site-nav" aria-label="主导航">
+              {navigation.map((item) => (
+                <a
+                  class:list={[item.href === "/submit" && "submission"]}
+                  href={withBase(item.href)}
+                  aria-current={currentPath.startsWith(item.href) ? "page" : undefined}
+                >
+                  {item.label}
+                </a>
+              ))}
+              <ContactLinks />
+              <a
+                class="github-link"
+                href="https://github.com/kangarooking/cangjie-skill"
+                target="_blank"
+                rel="noreferrer"
+              >
+                GitHub ↗
+              </a>
+            </nav>
+          </div>
+        </header>
+      )
+    }
 
     <main id="main-content">
       <slot />
     </main>
 
-    <footer class="site-footer">
-      <div class="shell footer-inner">
-        <div>
-          <a class="brand footer-brand" href={withBase("/")}><span class="brand-mark">仓</span><span>仓颉 Skill</span></a>
-          <p>把知识蒸馏成 AI 可以直接执行的方法。</p>
-        </div>
-        <div class="footer-links">
-          <a href={withBase("/learn")}>使用教程</a>
-          <a href={withBase("/skills")}>Skill 目录</a>
-          <a href={withBase("/submit")}>参与共建</a>
-          <a href="https://github.com/kangarooking/cangjie-skill" target="_blank" rel="noreferrer">GitHub</a>
-        </div>
-      </div>
-    </footer>
+    {
+      !exhibition && (
+        <footer class="site-footer">
+          <div class="shell footer-inner">
+            <div>
+              <a class="brand footer-brand" href={withBase("/")}>
+                <>
+                  <span class="brand-mark">仓</span>
+                  <span>仓颉 Skill</span>
+                </>
+              </a>
+              <p>把知识蒸馏成 AI 可以直接执行的方法。</p>
+            </div>
+            <div class="footer-links">
+              <a href={withBase("/learn")}>使用教程</a>
+              <a href={withBase("/skills")}>技能库</a>
+              <a href={withBase("/about")}>关于项目</a>
+              <a href={withBase("/faq")}>常见问题</a>
+              <a href={withBase("/submit")}>参与共建</a>
+              <ContactLinks />
+              <a href="https://github.com/kangarooking/cangjie-skill" target="_blank" rel="noreferrer">
+                GitHub
+              </a>
+            </div>
+          </div>
+        </footer>
+      )
+    }
+    <ContactCard />
   </body>
 </html>

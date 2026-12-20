@@ -1,0 +1,12 @@
+---
+import { contacts } from "@/lib/contacts";
+import { withBase } from "@/lib/urls";
+---
+
+{
+  contacts.map(({ id, label, href }) => (
+    <a href={withBase(href)} data-contact={id} aria-haspopup="dialog" aria-controls="contact-card">
+      {label}
+    </a>
+  ))
+}

@@ -1,0 +1,274 @@
+---
+import { contacts } from "@/lib/contacts";
+import { withBase } from "@/lib/urls";
+import Icon from "./Icon.astro";
+---
+
+<dialog id="contact-card" aria-labelledby="contact-title-personal">
+  <div class="correspondence">
+    <div class="post-head">
+      <div class="post-options" role="group" aria-label="选择联系方式">
+        {
+          contacts.map(({ id, label }, n) => (
+            <button type="button" data-channel={id} aria-pressed={n === 0} aria-controls={"post-" + id}>
+              {label}
+            </button>
+          ))
+        }
+      </div>
+      <button type="button" class="post-close" aria-label="关闭二维码"><Icon name="x" /></button>
+    </div>
+    {
+      contacts.map(({ id, title, detail, href, filename, width, height, alt }, n) => (
+        <section hidden={n !== 0} id={"post-" + id} data-card={id} aria-labelledby={"contact-title-" + id}>
+          <div class="post-copy">
+            <h2 id={"contact-title-" + id}>{title}</h2>
+            <p>{detail}</p>
+          </div>
+          <div class="post-code">
+            <img
+              src={withBase(href)}
+              alt={alt}
+              width={width}
+              height={height}
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div class="post-foot">
+            <span>微信扫一扫或长按识别</span>
+            <a href={withBase(href)} download={filename} aria-label={"保存" + alt}>
+              保存二维码 <Icon name="arrow-down" />
+            </a>
+          </div>
+        </section>
+      ))
+    }
+  </div>
+</dialog>
+
+<script>
+  const card = document.querySelector<HTMLDialogElement>("#contact-card")!;
+  const sections = card.querySelectorAll<HTMLElement>("[data-card]");
+  const choices = card.querySelectorAll<HTMLButtonElement>("[data-channel]");
+  function selectChannel(id: string) {
+    for (const panel of sections) panel.hidden = panel.dataset.card !== id;
+    for (const option of choices) option.setAttribute("aria-pressed", String(option.dataset.channel === id));
+    card.setAttribute("aria-labelledby", "contact-title-" + id);
+    card.scrollTop = 0;
+  }
+  if (typeof card.showModal === "function") {
+    document.querySelectorAll<HTMLAnchorElement>("a[data-contact]").forEach((link) => {
+      link.addEventListener("click", (event) => {
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey)
+          return;
+        event.preventDefault();
+        selectChannel(link.dataset.contact!);
+        card.showModal();
+        card.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true });
+      });
+    });
+    for (const button of choices) button.onclick = () => selectChannel(button.dataset.channel!);
+    card.querySelector<HTMLButtonElement>(".post-close")!.onclick = () => card.close();
+    card.addEventListener("click", (event) => {
+      if (event.target === card) card.close();
+    });
+  }
+</script>
+
+<style>
+  :global(html:has(#contact-card[open])) {
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+  #contact-card {
+    width: min(410px, calc(100vw - 28px));
+    border: 0;
+    padding: 0;
+    background: white;
+    color: var(--ink);
+    margin: auto;
+    max-width: none;
+    max-height: calc(100svh - 24px);
+    overscroll-behavior: contain;
+    box-shadow: 0 20px 90px #04163926;
+  }
+  #contact-card::backdrop {
+    background: rgba(28, 48, 85, 0.25);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    #contact-card[open] {
+      animation: unfold-post 0.26s cubic-bezier(0.2, 0.68, 0.28, 1) both;
+    }
+    #contact-card section:not([hidden]) {
+      animation: ink-in 0.19s ease-out;
+    }
+  }
+  @keyframes unfold-post {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes ink-in {
+    from {
+      opacity: 0.35;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  .correspondence {
+    padding-inline: clamp(18px, 5vw, 29px);
+  }
+  .post-head,
+  .post-foot,
+  .post-options {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .post-head {
+    height: 59px;
+    border-bottom: 1px solid var(--ink);
+  }
+  .post-options {
+    gap: 23px;
+    height: 100%;
+  }
+  #contact-card button {
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    height: 100%;
+    color: var(--muted);
+    font: 570 16px/1.2 var(--song);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  #contact-card button[aria-pressed="true"] {
+    color: var(--blue);
+    box-shadow: 0 2px var(--blue);
+  }
+  #contact-card button:focus-visible {
+    outline: 2px solid var(--blue);
+    outline-offset: -3px;
+  }
+  #contact-card button:hover {
+    color: var(--blue);
+  }
+  #contact-card .post-close {
+    width: 42px;
+    height: 42px;
+    margin-right: -11px;
+    font-size: 22px;
+  }
+  .post-copy {
+    text-align: center;
+    padding: clamp(13px, 3svh, 25px) 0 4px;
+  }
+  #contact-card h2 {
+    margin: 0;
+    color: var(--blue);
+    font: 600 clamp(25px, 5vw, 32px) / 1.34 var(--song);
+    letter-spacing: -0.025em;
+  }
+  #contact-card p {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font: 14px/1.6 var(--plain);
+  }
+  .post-code {
+    height: min(410px, 54svh, 95vw);
+    display: grid;
+    place-items: center;
+    background: white;
+  }
+  .post-code img {
+    display: block;
+    object-fit: contain;
+    width: 100%;
+    height: 100%;
+    max-height: min(410px, 54svh, 95vw);
+    -webkit-touch-callout: default;
+  }
+  #post-group .post-code img {
+    width: min(258px, 79%, 39svh);
+    height: auto;
+  }
+  .post-foot {
+    border-top: 1px solid var(--line);
+    min-height: 58px;
+    gap: 6px;
+    color: var(--muted);
+    font: clamp(12px, 3.1vw, 14px) / 1.52 var(--plain);
+  }
+  .post-foot a {
+    display: flex;
+    align-items: center;
+    gap: 0.2em;
+    color: var(--ink);
+    min-height: 44px;
+    font: 590 1.07em/1.3 var(--song);
+  }
+  .post-foot a:hover {
+    color: var(--blue);
+  }
+  @media (max-height: 550px) {
+    .post-head {
+      height: 47px;
+    }
+    .post-foot {
+      min-height: 46px;
+    }
+    #contact-card h2 {
+      font-size: 23px;
+    }
+    #contact-card p {
+      font-size: 12px;
+      margin: 4px 0 0;
+    }
+    .post-copy {
+      padding: 12px 0 0;
+    }
+  }
+  @media (max-height: 490px) and (orientation: landscape) {
+    #contact-card {
+      width: min(590px, 95vw);
+    }
+    .correspondence {
+      padding-inline: 18px;
+    }
+    section:not([hidden]) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 47%;
+      grid-template-rows: 1fr auto;
+      align-items: center;
+    }
+    .post-code {
+      grid-row: 1/3;
+      grid-column: 2;
+      height: min(73svh, 300px);
+    }
+    .post-code img {
+      max-height: min(73svh, 300px);
+    }
+    #post-group .post-code img {
+      width: min(85%, 55svh);
+    }
+    .post-foot {
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1px 12px;
+      padding-top: 5px;
+    }
+  }
+</style>

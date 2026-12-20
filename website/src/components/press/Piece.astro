@@ -1,0 +1,17 @@
+---
+import { objects } from "@/press/edition";
+interface Props {
+  index: number;
+}
+const { index } = Astro.props;
+const [x, y, w, h] = objects[index];
+---
+
+<span
+  class="object-photo"
+  aria-hidden="true"
+  style={{
+    aspectRatio: w + "/" + h,
+    backgroundSize: (1448 / w) * 100 + "% auto",
+    backgroundPosition: (100 * x) / (1448 - w) + "% " + (100 * y) / (1086 - h) + "%",
+  }}></span>

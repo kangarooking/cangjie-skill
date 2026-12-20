@@ -1,0 +1,45 @@
+---
+import Icon from "./Icon.astro";
+interface Props {
+  text: string;
+  action: string;
+  label?: string;
+}
+const { text, action, label } = Astro.props;
+---
+
+<div class="prompt-block">
+  {label && <strong>{label}</strong>}
+  <p>{text}</p>
+  <button class="button accent" type="button" data-copy-text={text}>{action} <Icon name="copy" /></button>
+</div>
+<script>
+  import { setupCopy } from "@/press/copy";
+  setupCopy();
+</script>
+<style>
+  .prompt-block {
+    font: 520 18px/1.87 var(--song);
+    overflow-wrap: anywhere;
+    margin: 22px 0 26px;
+    padding: 20px 0;
+    border-block: 1px solid var(--line);
+  }
+  .prompt-block strong {
+    display: block;
+    margin: 0 0 10px;
+    font-size: 16px;
+    color: var(--blue);
+  }
+  .prompt-block p {
+    margin: 0 0 18px;
+  }
+  .prompt-block button {
+    font-family: var(--plain);
+  }
+  @media (max-width: 620px) {
+    .prompt-block {
+      font-size: 16px;
+    }
+  }
+</style>

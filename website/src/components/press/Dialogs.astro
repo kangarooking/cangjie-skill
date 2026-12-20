@@ -1,0 +1,111 @@
+---
+import { exampleQuestions, exampleInputs, INSTALL, TRY, pipeline, REPOSITORY } from "@/press/edition";
+import { withBase } from "@/lib/urls";
+import Icon from "./Icon.astro";
+interface Props {
+  featuredSlug: string;
+}
+const { featuredSlug } = Astro.props;
+---
+
+<dialog id="sample" aria-labelledby="sample-title" class="press-dialog">
+  <div class="dialog-top">
+    <span>《爆款文案》 第 4 章</span>
+    <button data-dismiss aria-label="关闭示例"><Icon name="x" /></button>
+  </div>
+  <div class="dialog-main">
+    <p class="issue">04.3　/　PRACTICAL TIP</p>
+    <h2 id="sample-title">实用锦囊标题法</h2>
+    <p>先说出读者遇到的具体麻烦，再给一个能动手试的办法。</p>
+    <div class="sample-tabs" role="group" aria-label="切换选题">
+      {
+        exampleInputs.map((item, i) => (
+          <button data-topic={i} aria-pressed={i === 1}>
+            {item.name}
+          </button>
+        ))
+      }
+    </div>
+    {
+      exampleInputs.map(({ lines }, i) => (
+        <section hidden={i !== 1} data-question={i}>
+          <blockquote>
+            {lines[0]}
+            <br />
+            {lines[1]}
+          </blockquote>
+          <p>{exampleQuestions[i]}</p>
+          <div class="dialog-actions">
+            <button class="solid" data-copy-text={exampleQuestions[i]}>
+              复制提问
+            </button>
+            <a class="rule" href={withBase("/skills/" + featuredSlug)}>
+              安装文案技能包 <Icon name="arrow-up-right" />
+            </a>
+          </div>
+        </section>
+      ))
+    }
+    <p class="fine">上方是写作示例。安装技能包后，把提问发给你的 AI 助手就能换题练习。</p>
+  </div>
+</dialog>
+<dialog id="make" aria-labelledby="make-title" class="press-dialog">
+  <div class="dialog-top">
+    <span>仓颉 Skill</span>
+    <button data-dismiss aria-label="关闭安装说明"><Icon name="x" /></button>
+  </div>
+  <div class="dialog-main">
+    <p class="issue">01　/　INSTALL</p>
+    <h2 id="make-title">安装仓颉 Skill</h2>
+    <p>
+      把下面这段话发给支持 Skills 的 AI 助手，例如 Codex 或 Claude Code。也可以去 GitHub 手动下载通用安装包。
+    </p>
+    <p class="prompt-text">{INSTALL}</p>
+    <div class="dialog-actions">
+      <button class="solid" data-copy-text={INSTALL}>复制安装提示词</button>
+      <a class="rule" href={REPOSITORY + "/releases/latest"} target="_blank" rel="noopener noreferrer"
+        >下载发布包 <Icon name="arrow-up-right" /></a
+      >
+    </div>
+    <p class="issue next">02　/　TRY IT</p>
+    <h3>准备一份书稿、字幕或播客转写稿</h3>
+    <p>安装后，把材料和下面的蒸馏请求一起发给 AI 助手。</p>
+    <p class="prompt-text">{TRY}</p>
+    <div class="dialog-actions">
+      <button class="rule" data-copy-text={TRY}>复制蒸馏请求 <Icon name="copy" /></button>
+      <a class="rule" href={withBase("/learn#distill")}>完整教程 <Icon name="arrow-up-right" /></a>
+    </div>
+  </div>
+</dialog>
+<dialog id="process" aria-labelledby="process-title" class="press-dialog">
+  <div class="dialog-top">
+    <span>仓颉 Skill</span>
+    <button data-dismiss aria-label="关闭流程"><Icon name="x" /></button>
+  </div>
+  <div class="dialog-main">
+    <p class="issue">RIA-TV++　/　METHOD</p>
+    <h2 id="process-title">从原文到可调用的技能</h2>
+    <p>一本书里讲过的方法，换一个任务还管用吗？仓颉通过这七步，把方法整理成 AI 能照着执行的技能。</p>
+    <ol class="process-steps">
+      {
+        pipeline.map(([title, detail], i) => (
+          <li>
+            <>
+              <span class="issue">0{i + 1}</span>
+              <div>
+                <>
+                  <h3>{title}</h3>
+                  <p>{detail}</p>
+                </>
+              </div>
+            </>
+          </li>
+        ))
+      }
+    </ol>
+    <div class="dialog-actions">
+      <button class="solid" data-open="make">安装仓颉 Skill</button><a class="rule" href={withBase("/learn")}
+        >查看教程 <Icon name="arrow-up-right" /></a>
+    </div>
+  </div>
+</dialog>

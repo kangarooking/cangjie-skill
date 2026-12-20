@@ -1,0 +1,38 @@
+---
+import Piece from "./Piece.astro";
+import Imprint from "./Imprint.astro";
+import { withBase } from "@/lib/urls";
+interface Props {
+  title: string;
+  roman?: string;
+  type: "catalog" | "learn" | "submit" | "about" | "faq";
+}
+const { title, roman, type } = Astro.props;
+---
+
+<section class={"page-hero " + type}>
+  <div class="shell heading-spread">
+    <div>
+      <h1>{title}{roman && <em>{roman}</em>}</h1>
+      <div class="lede"><slot /></div>
+    </div>
+    <div
+      class="plate-figure"
+      aria-hidden="true"
+      style={"--plate:url(" + withBase("/press/art/objects.webp") + ")"}
+    >
+      {
+        type === "catalog" ? (
+          <>
+            <Imprint tile={14} />
+            <Imprint tile={10} />
+            <Imprint tile={6} />
+            <Piece index={4} />
+          </>
+        ) : (
+          <Piece index={{ learn: 0, submit: 8, about: 9, faq: 11 }[type]} />
+        )
+      }
+    </div>
+  </div>
+</section>

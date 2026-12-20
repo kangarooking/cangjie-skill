@@ -1,0 +1,42 @@
+---
+import { withBase } from "@/lib/urls";
+interface Props {
+  tile?: number;
+  slug?: string;
+}
+const { tile, slug = "" } = Astro.props;
+const tiles: Record<string, number> = {
+  "1000-true-fans-skill": 8,
+  "ai-for-everyone-skill": 3,
+  "buffett-letters-skill": 13,
+  "cognitive-dividend-skill": 14,
+  "contagious-skill": 10,
+  "copywriters-handbook-skill": 0,
+  "duan-yongping-skill": 9,
+  "first-principles-skill": 5,
+  "high-math-vol1-ch1-skill": 11,
+  "huangdi-neijing-skill": 12,
+  "influence-skill": 4,
+  "loop-engineering-skill": 7,
+  "mao-selected-works-skill": 1,
+  "mingchao-those-things-skill": 2,
+  "no-rules-rules-skill": 11,
+  "poor-charlies-almanack-skill": 4,
+  "qbdx-buffett-letters-skill": 5,
+  "sunzi-bingfa-skill": 2,
+  "system-prompt-skills": 3,
+  "viral-copywriting-skill": 6,
+  "wo-yu-di-tan-skill": 15,
+  "zhouyi-skill": 12,
+};
+const number = tile ?? tiles[slug] ?? Array.from(slug).reduce((n, c) => n + c.charCodeAt(0), 0) % 16;
+const pos = (cell: number) => (100 * (cell * 313.5 + 5)) / (1254 - 303.5) + "%";
+---
+
+<span
+  class="imprint"
+  aria-hidden="true"
+  style={{
+    backgroundImage: "url(" + withBase("/press/art/prints.webp") + ")",
+    backgroundPosition: pos(number % 4) + " " + pos(Math.floor(number / 4)),
+  }}></span>

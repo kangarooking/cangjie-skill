@@ -1,0 +1,88 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import TitlePlate from "@/components/press/TitlePlate.astro";
+import { GEO_FAQ_ITEMS as questions, GEO_LAST_UPDATED } from "@/lib/geo";
+import { CANONICAL_ORIGIN } from "@/lib/seo";
+import { withBase } from "@/lib/urls";
+const source = (url: string) =>
+  url.startsWith(CANONICAL_ORIGIN + "/") ? withBase(url.slice(CANONICAL_ORIGIN.length)) : url;
+---
+
+<BaseLayout
+  title="常见问题 — 仓颉 Skill"
+  description="了解仓颉 Skill 的使用方式、安装步骤、工具兼容性、技能来源、开源许可证和提交方法。"
+  schemaType="FAQPage"
+  schema={{
+    dateModified: GEO_LAST_UPDATED,
+    mainEntity: questions.map((item) => ({
+      "@type": "Question",
+      name: item.question,
+      acceptedAnswer: { "@type": "Answer", text: item.answer },
+    })),
+  }}
+>
+  <TitlePlate title="常见问题" type="faq">
+    先从一个问题开始。想直接上手，可以去看<a href={withBase("/learn")}>安装和使用教程 ↗</a>
+  </TitlePlate>
+  <div class="shell answers" id="answers">
+    {
+      questions.map(({ question, answer, links }, i) => (
+        <article id={`answer-${i + 1}`}>
+          <span>{String(i + 1).padStart(2, "0")}</span>
+          <h2>{question}</h2>
+          <div>
+            <p>{answer}</p>
+            {links?.map((link) => (
+              <a href={source(link.href)}>{link.label} ↗</a>
+            ))}
+          </div>
+        </article>
+      ))
+    }
+  </div>
+</BaseLayout>
+<style>
+  .answers {
+    border-top: 1px solid;
+  }
+  article {
+    display: grid;
+    grid-template-columns: 4% 36% 1fr;
+    gap: 3%;
+    padding: 36px 0 40px;
+    border-bottom: 1px solid var(--line);
+    scroll-margin-top: 75px;
+  }
+  article span {
+    font: 15px/2 var(--type);
+    color: var(--blue);
+  }
+  h2 {
+    font: 580 clamp(21px, 2.1vw, 32px) / 1.43 var(--song);
+    margin: 0;
+    text-wrap: pretty;
+  }
+  p {
+    line-height: 1.93;
+    margin: 0;
+  }
+  a {
+    color: var(--blue);
+    border-bottom: 1px solid;
+  }
+  article a {
+    display: inline-block;
+    margin: 12px 25px 0 0;
+    font: 580 16px/1.6 var(--song);
+  }
+  @media (max-width: 680px) {
+    article {
+      grid-template-columns: 30px 1fr;
+      padding: 23px 0;
+      gap: 12px 6px;
+    }
+    article div {
+      grid-column: 2;
+    }
+  }
+</style>

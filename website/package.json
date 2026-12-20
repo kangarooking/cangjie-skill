@@ -7,12 +7,13 @@
   "scripts": {
     "dev": "astro dev",
     "build": "npm run validate:registry && astro build",
+    "build:cloudflare": "npm run build",
     "preview": "astro preview",
     "check": "astro check",
     "test": "vitest run",
     "test:watch": "vitest",
     "validate:registry": "node scripts/validate-registry.mjs",
-    "verify": "npm run validate:registry && npm test && npm run check && npm run build"
+    "verify": "npm run validate:registry && npm test && npm run check && npm run build && node scripts/verify-site.mjs"
   },
   "dependencies": {
     "@astrojs/check": "0.9.9",

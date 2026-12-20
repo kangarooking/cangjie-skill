@@ -1,0 +1,10 @@
+---
+interface Props {
+  name: string;
+}
+
+// Preserve the registry spelling verbatim, including entries with no English suffix.
+const { name } = Astro.props;
+const suffix = name.match(/\s+(Skills?)$/);
+---
+{suffix ? <>{name.slice(0, -suffix[0].length)}{" "}<em>{suffix[1]}</em></> : name}

@@ -1,37 +1,176 @@
 ---
+import TitlePlate from "@/components/press/TitlePlate.astro";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 ---
 
-<BaseLayout title="提交 Skill — 仓颉 Skill" description="生成标准 Registry 条目，通过 GitHub Pull Request 提交你的 Skill Pack。">
-  <section class="page-hero compact"><div class="shell"><p class="eyebrow">Contribute</p><h1>提交一个 Skill</h1><p class="lede">没有后台账号，也没有黑箱审核。页面只在浏览器本地整理你的信息，最终通过 GitHub Pull Request 公开提交和审核。</p></div></section>
+<BaseLayout
+  title="提交 Skill — 仓颉 Skill"
+  description="生成标准 Registry 条目，通过 GitHub Pull Request 提交你的 Skill Pack。"
+>
+  <TitlePlate type="submit" title="提交" roman="Skill">
+    把你做好的技能包分享给其他人。<br />页面在本地整理文件，由你通过 GitHub 发起 Pull Request。
+  </TitlePlate>
 
   <section class="submit-section shell">
-    <div class="review-flow" aria-label="审核流程"><div><span>1</span><strong>填写信息</strong><small>本地生成标准文件</small></div><i>→</i><div><span>2</span><strong>发起 PR</strong><small>GitHub 公开提交</small></div><i>→</i><div><span>3</span><strong>自动检查</strong><small>Schema 与目录校验</small></div><i>→</i><div><span>4</span><strong>人工审核</strong><small>合并后自动上线</small></div></div>
+    <div class="review-flow" aria-label="审核流程">
+      <div><span>1</span><strong>填写信息</strong><small>本地生成标准文件</small></div><i>→</i><div>
+        <span>2</span><strong>发起 PR</strong><small>GitHub 公开提交</small>
+      </div><i>→</i><div><span>3</span><strong>自动检查</strong><small>Schema 与目录校验</small></div><i>→</i
+      ><div><span>4</span><strong>人工审核</strong><small>合并后自动上线</small></div>
+    </div>
 
     <div class="submit-grid">
       <form id="submission-form" class="submission-form">
-        <fieldset class="mode-picker"><legend>你的 Skill 放在哪里？</legend><label><input type="radio" name="mode" value="github" checked /><span><strong>已经开源到 GitHub</strong><small>推荐。只收录仓库链接，不复制你的文件。</small></span></label><label><input type="radio" name="mode" value="bundled" /><span><strong>还没有公开仓库</strong><small>选择本地文件夹，打包后随 PR 放进本仓库。</small></span></label></fieldset>
+        <fieldset class="mode-picker">
+          <legend>你的 Skill 放在哪里？</legend><label
+            ><input type="radio" name="mode" value="github" checked /><span
+              ><strong>已经开源到 GitHub</strong><small>推荐。只收录仓库链接，不复制你的文件。</small></span
+            ></label
+          ><label
+            ><input type="radio" name="mode" value="bundled" /><span
+              ><strong>还没有公开仓库</strong><small>选择本地文件夹，打包后随 PR 放进本仓库。</small></span
+            ></label>
+        </fieldset>
 
-        <div class="form-section"><div class="form-section-title"><span>01</span><div><h2>基本信息</h2><p>这些内容会展示在 Skills 目录和详情页。</p></div></div><div class="field-grid"><label><span>Skill Pack 名称 *</span><input name="name" required maxlength="80" placeholder="例如：产品决策 Skill" /></label><label><span>Slug *</span><input name="slug" required pattern="[a-z0-9]+(?:-[a-z0-9]+)*" maxlength="64" placeholder="product-decision-skill" /><small>仅小写英文、数字和连字符</small></label></div><label><span>一句话简介 *</span><textarea name="summary" required minlength="10" maxlength="240" rows="3" placeholder="说明它来自什么内容、能帮助用户完成什么任务。"></textarea><small><output id="summary-count">0</output> / 240</small></label></div>
+        <div class="form-section">
+          <div class="form-section-title">
+            <span>01</span><div><h2>基本信息</h2><p>这些内容会展示在 Skills 目录和详情页。</p></div>
+          </div><div class="field-grid">
+            <label
+              ><span>Skill Pack 名称 *</span><input
+                name="name"
+                required
+                maxlength="80"
+                placeholder="例如：产品决策 Skill"
+              /></label
+            ><label
+              ><span>Slug *</span><input
+                name="slug"
+                required
+                pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+                maxlength="64"
+                placeholder="product-decision-skill"
+              /><small>仅小写英文、数字和连字符</small></label>
+          </div><label
+            ><span>一句话简介 *</span><textarea
+              name="summary"
+              required
+              minlength="10"
+              maxlength="240"
+              rows="3"
+              placeholder="说明它来自什么内容、能帮助用户完成什么任务。"></textarea><small
+              ><output id="summary-count">0</output> / 240</small
+            ></label>
+        </div>
 
-        <div class="form-section"><div class="form-section-title"><span>02</span><div><h2>来源与内容</h2><p>我们不会在这个页面上传任何文件。</p></div></div><div data-mode-panel="github"><label><span>GitHub 仓库地址 *</span><input name="repositoryUrl" type="url" placeholder="https://github.com/owner/repository" /></label></div><div data-mode-panel="bundled" hidden><label class="folder-drop"><span>选择 Skill Pack 文件夹 *</span><input id="skill-folder" name="skillFolder" type="file" multiple /><strong>选择本地文件夹</strong><small>只在浏览器中检查；不会自动上传。上限 20 MB。</small></label><div id="folder-result" class="folder-result" aria-live="polite"></div></div><div class="field-grid"><label><span>原子 Skill 数量 *</span><input name="skillCount" type="number" required min="1" value="1" /></label><label><span>语言 *</span><select name="languages" multiple size="3"><option value="zh-CN" selected>简体中文</option><option value="en">English</option><option value="ja">日本語</option></select><small>按住 Command / Ctrl 可多选</small></label></div></div>
+        <div class="form-section">
+          <div class="form-section-title">
+            <span>02</span><div><h2>来源与内容</h2><p>我们不会在这个页面上传任何文件。</p></div>
+          </div><div data-mode-panel="github">
+            <label
+              ><span>GitHub 仓库地址 *</span><input
+                name="repositoryUrl"
+                type="url"
+                placeholder="https://github.com/owner/repository"
+              /></label>
+          </div><div data-mode-panel="bundled" hidden>
+            <label class="folder-drop"
+              ><span>选择 Skill Pack 文件夹 *</span><input
+                id="skill-folder"
+                name="skillFolder"
+                type="file"
+                multiple
+              /><strong>选择本地文件夹</strong><small>只在浏览器中检查；不会自动上传。上限 20 MB。</small
+              ></label
+            ><div id="folder-result" class="folder-result" aria-live="polite"></div>
+          </div><div class="field-grid">
+            <label
+              ><span>原子 Skill 数量 *</span><input
+                name="skillCount"
+                type="number"
+                required
+                min="1"
+                value="1"
+              /></label
+            ><label
+              ><span>语言 *</span><select name="languages" multiple required size="3"
+                ><option value="zh-CN" selected>简体中文</option><option value="en">English</option><option
+                  value="ja">日本語</option
+                ></select
+              ><small>按住 Command / Ctrl 可多选</small></label>
+          </div>
+        </div>
 
-        <div class="form-section"><div class="form-section-title"><span>03</span><div><h2>发现信息</h2><p>帮助其他人通过搜索和筛选找到它。</p></div></div><label><span>领域标签 *</span><input name="domains" required placeholder="例如：产品，决策，管理" /><small>用逗号分隔，建议 2–4 个</small></label><label><span>使用场景 *</span><textarea name="useCases" required rows="5" placeholder="评估一个产品方向&#10;检查重要决策的隐含假设&#10;复盘项目失败原因"></textarea><small>每行一个，最多 6 个</small></label></div>
+        <div class="form-section">
+          <div class="form-section-title">
+            <span>03</span><div><h2>发现信息</h2><p>帮助其他人通过搜索和筛选找到它。</p></div>
+          </div><label
+            ><span>领域标签 *</span><input
+              name="domains"
+              required
+              placeholder="例如：产品，决策，管理"
+            /><small>用逗号分隔，建议 2–4 个</small></label
+          ><label
+            ><span>使用场景 *</span><textarea
+              name="useCases"
+              required
+              rows="5"
+              placeholder="评估一个产品方向
+检查重要决策的隐含假设
+复盘项目失败原因"></textarea><small
+              >每行一个，最多 6 个</small
+            ></label>
+        </div>
 
-        <label class="agreement"><input name="agreement" type="checkbox" required /><span>我确认提交内容有权公开，并理解它将通过 GitHub PR 公开审核；合并不代表对内容准确性的背书。</span></label>
+        <label class="agreement"
+          ><input name="agreement" type="checkbox" required /><span
+            >我确认提交内容有权公开，并理解它将通过 GitHub PR 公开审核；合并不代表对内容准确性的背书。</span
+          ></label
+        >
         <div id="form-error" class="form-error" role="alert" hidden></div>
         <button class="button accent generate-button" type="submit">生成投稿文件</button>
-        <p class="privacy-note">草稿信息仅保存在当前浏览器的 localStorage；所选文件夹不会被保存或上传。</p>
+        <p class="privacy-note" id="draft-note" aria-live="polite">
+          草稿仅保存在当前浏览器，所选文件夹不会被保存或上传。
+        </p>
       </form>
 
-      <aside class="preview-panel"><div class="preview-heading"><div><p class="eyebrow">Preview</p><h2>Registry 条目</h2></div><button id="copy-yaml" type="button" disabled>复制 YAML</button></div><pre id="yaml-preview"><code># 填写表单后，这里会生成
-# registry/&lt;slug&gt;/entry.yaml</code></pre><div id="next-actions" class="next-actions" hidden><h3>文件已准备好</h3><p id="next-description"></p><div class="action-stack"><a id="github-action" class="button accent" href="#" target="_blank" rel="noreferrer">在 GitHub 创建文件 ↗</a><button id="download-action" class="button secondary" type="button">下载投稿文件</button></div><ol><li>在 GitHub 页面检查文件内容并提交 commit</li><li>按提示创建 Pull Request</li><li>等待自动检查和维护者审核</li></ol></div></aside>
+      <aside class="preview-panel">
+        <div class="preview-heading">
+          <div><p class="eyebrow">Preview</p><h2>Registry 条目</h2></div><button
+            id="copy-yaml"
+            type="button"
+            aria-live="polite"
+            disabled>复制 YAML</button>
+        </div><pre
+          id="yaml-preview"><code># 填写表单后，这里会生成
+# registry/&lt;slug&gt;/entry.yaml</code></pre><div
+          id="next-actions"
+          class="next-actions"
+          hidden
+        >
+          <h3>文件已准备好</h3><p id="next-description"></p><div class="action-stack">
+            <a id="github-action" class="button accent" href="#" target="_blank" rel="noreferrer"
+              >在 GitHub 创建文件 ↗</a
+            ><button id="download-action" class="button secondary" type="button">下载投稿文件</button>
+          </div><ol>
+            <li>在 GitHub 页面检查文件内容并提交 commit</li><li>按提示创建 Pull Request</li><li>
+              等待自动检查和维护者审核
+            </li>
+          </ol>
+        </div>
+      </aside>
     </div>
   </section>
 
   <script>
     import JSZip from "jszip";
-    import { buildGitHubCreateUrl, createRegistryEntry, serializeRegistryEntry, slugify, validateSkillFolder } from "@/lib/submission";
+    import {
+      buildGitHubCreateUrl,
+      createRegistryEntry,
+      serializeRegistryEntry,
+      slugify,
+      validateSkillFolder,
+    } from "@/lib/submission";
     import type { RegistryEntry, SourceType } from "@/lib/catalog";
 
     const form = document.querySelector<HTMLFormElement>("#submission-form")!;
@@ -51,50 +190,109 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
     const errorBox = document.querySelector<HTMLElement>("#form-error")!;
     let generated: { entry: RegistryEntry; yaml: string } | undefined;
     let slugWasEdited = false;
+    const emptyPreview = preview.textContent;
+    const draftKey = "cangjie-skill-submission-draft";
+    const languageInput = form.elements.namedItem("languages") as HTMLSelectElement;
+    const draftNote = document.querySelector<HTMLElement>("#draft-note")!;
 
-    function currentMode(): SourceType { return new FormData(form).get("mode") as SourceType; }
+    function currentMode(): SourceType {
+      return new FormData(form).get("mode") as SourceType;
+    }
     function updateMode() {
       const mode = currentMode();
-      document.querySelectorAll<HTMLElement>("[data-mode-panel]").forEach((panel) => { panel.hidden = panel.dataset.modePanel !== mode; });
+      document.querySelectorAll<HTMLElement>("[data-mode-panel]").forEach((panel) => {
+        panel.hidden = panel.dataset.modePanel !== mode;
+      });
       repoInput.required = mode === "github";
       folderInput.required = mode === "bundled";
+      repoInput.disabled = !repoInput.required;
+      folderInput.disabled = !folderInput.required;
       nextActions.hidden = true;
     }
     function saveDraft() {
-      const values = Object.fromEntries([...new FormData(form).entries()].filter(([, value]) => typeof value === "string"));
-      localStorage.setItem("cangjie-skill-submission-draft", JSON.stringify(values));
-    }
-    function restoreDraft() {
+      // Never store files or restore the author's consent on a later visit.
+      const data = new FormData(form);
+      const values = Object.fromEntries(
+        [...data].filter(([name, value]) => name !== "agreement" && typeof value === "string"),
+      );
       try {
-        const values = JSON.parse(localStorage.getItem("cangjie-skill-submission-draft") ?? "null");
-        if (!values) return;
-        for (const [name, value] of Object.entries(values)) {
-          const controls = form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(`[name="${name}"]`);
-          controls.forEach((control) => {
-            if (control instanceof HTMLInputElement && control.type === "radio") control.checked = control.value === value;
-            else if (!(control instanceof HTMLInputElement && ["file", "checkbox"].includes(control.type))) control.value = String(value);
-          });
-        }
-        slugWasEdited = Boolean(slugInput.value);
-      } catch { localStorage.removeItem("cangjie-skill-submission-draft"); }
+        localStorage.setItem(
+          draftKey,
+          JSON.stringify({ ...values, repositoryUrl: repoInput.value, languages: data.getAll("languages") }),
+        );
+      } catch {
+        draftNote.textContent = "浏览器无法保存草稿。离开本页前，请先下载生成的文件。";
+      }
     }
 
-    nameInput.addEventListener("input", () => { if (!slugWasEdited) slugInput.value = slugify(nameInput.value); });
-    slugInput.addEventListener("input", () => { slugWasEdited = true; });
-    summaryInput.addEventListener("input", () => { document.querySelector("#summary-count")!.textContent = String(summaryInput.value.length); });
-    form.querySelectorAll<HTMLInputElement>("[name=mode]").forEach((radio) => radio.addEventListener("change", updateMode));
-    form.addEventListener("input", saveDraft);
+    function restoreDraft() {
+      try {
+        const values = JSON.parse(localStorage.getItem(draftKey) ?? "null");
+        if (!values || typeof values !== "object") return;
+        for (const control of form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+          "input,textarea",
+        )) {
+          const value = values[control.name];
+          if (typeof value !== "string") continue;
+          if (control.type === "radio") (control as HTMLInputElement).checked = control.value === value;
+          else if (control.type !== "file" && control.type !== "checkbox") control.value = value;
+        }
+        const languages = Array.isArray(values.languages) ? values.languages : [values.languages];
+        if (languages.some(Boolean)) {
+          for (const opt of languageInput.options) opt.selected = languages.includes(opt.value);
+        }
+        slugWasEdited = Boolean(slugInput.value);
+      } catch {
+        // Storage may be unavailable in a private or local browsing context.
+        draftNote.textContent = "无法读取本地草稿。你仍然可以填写表单并下载文件。";
+      }
+    }
+
+    function invalidatePreview() {
+      errorBox.hidden = true;
+      if (!generated) return;
+      generated = undefined;
+      preview.textContent = emptyPreview;
+      nextActions.hidden = copyButton.disabled = true;
+      copyButton.textContent = "复制 YAML";
+      githubAction.removeAttribute("href");
+    }
+
+    nameInput.addEventListener("input", () => {
+      if (!slugWasEdited) slugInput.value = slugify(nameInput.value);
+    });
+    slugInput.addEventListener("input", () => {
+      slugWasEdited = true;
+    });
+    summaryInput.addEventListener("input", () => {
+      document.querySelector("#summary-count")!.textContent = String(summaryInput.value.length);
+    });
+    form
+      .querySelectorAll<HTMLInputElement>("[name=mode]")
+      .forEach((radio) => radio.addEventListener("change", updateMode));
+    form.addEventListener("input", () => {
+      invalidatePreview();
+      saveDraft();
+    });
 
     folderInput.addEventListener("change", () => {
       const result = validateSkillFolder([...(folderInput.files ?? [])]);
       folderResult.className = `folder-result ${result.valid ? "valid" : "invalid"}`;
       folderResult.replaceChildren();
-      for (const message of [...result.errors, ...result.warnings, result.valid ? `✓ 找到 ${result.skillCount} 个 SKILL.md，共 ${result.acceptedFiles.length} 个文件。` : ""].filter(Boolean)) {
+      for (const message of [
+        ...result.errors,
+        ...result.warnings,
+        result.valid
+          ? `✓ 找到 ${result.skillCount} 个 SKILL.md，共 ${result.acceptedFiles.length} 个文件。`
+          : "",
+      ].filter(Boolean)) {
         const paragraph = document.createElement("p");
         paragraph.textContent = message;
         folderResult.append(paragraph);
       }
       if (result.valid) countInput.value = String(result.skillCount);
+      invalidatePreview();
+      saveDraft();
     });
 
     form.addEventListener("submit", (event) => {
@@ -106,7 +304,7 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
           if (!result.valid) throw new Error(result.errors.join(" "));
         }
         const data = new FormData(form);
-        const languages = [...form.querySelector<HTMLSelectElement>("[name=languages]")!.selectedOptions].map((option) => option.value);
+        const languages = [...languageInput.selectedOptions].map((option) => option.value);
         const entry = createRegistryEntry({
           mode: currentMode(),
           name: String(data.get("name") ?? ""),
@@ -126,8 +324,14 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
         githubAction.hidden = entry.source_type !== "github";
         githubAction.href = buildGitHubCreateUrl(entry, yaml);
         downloadAction.textContent = entry.source_type === "github" ? "下载 entry.yaml" : "下载完整投稿 ZIP";
-        document.querySelector("#next-description")!.textContent = entry.source_type === "github" ? "点击下方按钮会打开 GitHub 文件编辑页；GitHub 会引导你 fork 并创建 PR。" : "ZIP 中包含 Registry 条目和所选 Skill 文件夹。解压到 fork 后提交 Pull Request。";
-        nextActions.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        document.querySelector("#next-description")!.textContent =
+          entry.source_type === "github"
+            ? "点击下方按钮会打开 GitHub 文件编辑页；GitHub 会引导你 fork 并创建 PR。"
+            : "ZIP 中包含 Registry 条目和所选 Skill 文件夹。解压到 fork 后提交 Pull Request。";
+        nextActions.scrollIntoView({
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+          block: "nearest",
+        });
       } catch (error) {
         errorBox.textContent = error instanceof Error ? error.message : "生成失败，请检查表单。";
         errorBox.hidden = false;
@@ -136,27 +340,46 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 
     copyButton.addEventListener("click", async () => {
       if (!generated) return;
-      await navigator.clipboard.writeText(generated.yaml);
-      copyButton.textContent = "已复制";
-      setTimeout(() => { copyButton.textContent = "复制 YAML"; }, 1400);
+      try {
+        await navigator.clipboard.writeText(generated.yaml);
+        copyButton.textContent = "已复制";
+      } catch {
+        window.getSelection()?.selectAllChildren(preview);
+        copyButton.textContent = "已选中，请手动复制";
+      }
+      setTimeout(() => {
+        copyButton.textContent = "复制 YAML";
+      }, 1400);
     });
 
     downloadAction.addEventListener("click", async () => {
       if (!generated) return;
-      if (generated.entry.source_type === "github") {
+      const item = generated;
+      if (item.entry.source_type === "github") {
         downloadBlob(new Blob([generated.yaml], { type: "text/yaml;charset=utf-8" }), "entry.yaml");
         return;
       }
-      const zip = new JSZip();
-      zip.file(`registry/${generated.entry.slug}/entry.yaml`, generated.yaml);
-      const validation = validateSkillFolder([...(folderInput.files ?? [])]);
-      for (const fileLike of validation.acceptedFiles) {
-        const file = fileLike as File;
-        const relative = file.webkitRelativePath.split("/").slice(1).join("/") || file.name;
-        zip.file(`registry/${generated.entry.slug}/skill/${relative}`, await file.arrayBuffer());
+      downloadAction.disabled = true;
+      try {
+        const zip = new JSZip();
+        const base = "registry/" + item.entry.slug;
+        zip.file(base + "/entry.yaml", item.yaml);
+        const validation = validateSkillFolder([...(folderInput.files ?? [])]);
+        if (!validation.valid) throw new Error(validation.errors.join(" "));
+        for (const fileLike of validation.acceptedFiles) {
+          const file = fileLike as File;
+          const relative = file.webkitRelativePath.split("/").slice(1).join("/") || file.name;
+          zip.file(base + "/skill/" + relative, await file.arrayBuffer());
+        }
+        const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
+        if (item === generated) downloadBlob(blob, item.entry.slug + "-submission.zip");
+      } catch {
+        errorBox.textContent = "无法打包文件。请确认文件夹还在原位置，然后重新选择。";
+        errorBox.hidden = false;
+        errorBox.scrollIntoView({ block: "nearest" });
+      } finally {
+        downloadAction.disabled = false;
       }
-      const blob = await zip.generateAsync({ type: "blob", compression: "DEFLATE" });
-      downloadBlob(blob, `${generated.entry.slug}-submission.zip`);
     });
 
     function downloadBlob(blob: Blob, filename: string) {
@@ -173,61 +396,331 @@ import BaseLayout from "@/layouts/BaseLayout.astro";
 </BaseLayout>
 
 <style>
-  .page-hero.compact { padding-bottom: 42px; }
-  .page-hero.compact h1 { font-size: clamp(42px, 6vw, 64px); }
-  .submit-section { padding-top: 38px; }
-  .review-flow { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 38px; padding: 19px 24px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--soft); }
-  .review-flow div { display: grid; grid-template-columns: 28px 1fr; align-items: center; column-gap: 9px; }
-  .review-flow span { grid-row: 1 / 3; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: white; font-size: 12px; }
-  .review-flow strong { font-size: 13px; }
-  .review-flow small { color: var(--muted); font-size: 11px; }
-  .review-flow i { color: #a7aaa1; font-style: normal; }
-  .submit-grid { display: grid; grid-template-columns: minmax(0, 680px) minmax(310px, 1fr); gap: 36px; align-items: start; }
-  .submission-form { display: grid; gap: 18px; }
-  fieldset { margin: 0; }
-  .mode-picker { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0; border: 0; }
-  .mode-picker legend { margin-bottom: 10px; font-size: 14px; font-weight: 700; }
-  .mode-picker label { position: relative; display: flex; gap: 11px; min-height: 100px; padding: 17px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
-  .mode-picker label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-  .mode-picker input { margin-top: 4px; accent-color: var(--accent); }
-  .mode-picker span { display: grid; align-content: start; gap: 5px; }
-  .mode-picker small { color: var(--muted); line-height: 1.45; }
-  .form-section { display: grid; gap: 17px; padding: 26px; border: 1px solid var(--line); border-radius: var(--radius); background: white; }
-  .form-section-title { display: flex; gap: 12px; padding-bottom: 17px; border-bottom: 1px solid var(--line); }
-  .form-section-title > span { color: var(--accent); font: 12px "SFMono-Regular", monospace; }
-  .form-section-title h2 { margin: 0; font-size: 18px; }
-  .form-section-title p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
-  .field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .form-section label:not(.folder-drop) { display: grid; gap: 6px; }
-  .form-section label > span { font-size: 13px; font-weight: 650; }
-  .form-section input, .form-section textarea, .form-section select { width: 100%; padding: 10px 11px; border: 1px solid #cfd1ca; border-radius: 6px; background: white; color: var(--ink); outline: none; }
-  .form-section input:focus, .form-section textarea:focus, .form-section select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  .form-section small { color: var(--muted); font-size: 11px; }
-  .folder-drop { display: grid; place-items: center; min-height: 150px; padding: 22px; border: 1px dashed #aeb1a7; border-radius: 8px; text-align: center; cursor: pointer; }
-  .folder-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-  .folder-drop span { color: var(--muted); font-size: 12px; }
-  .folder-drop strong { color: var(--accent); }
-  .folder-result { font-size: 12px; }
-  .folder-result p { margin: 5px 0; }
-  .folder-result.valid { color: var(--success); }
-  .folder-result.invalid { color: #a32b2b; }
-  .agreement { display: flex; gap: 10px; color: var(--muted); font-size: 12px; line-height: 1.5; }
-  .agreement input { margin-top: 3px; accent-color: var(--accent); }
-  .form-error { padding: 12px 14px; border: 1px solid #e1a4a4; border-radius: 6px; background: #fff1f1; color: #8c2020; font-size: 13px; }
-  .generate-button { width: 100%; }
-  .privacy-note { margin: -8px 0 0; text-align: center; color: var(--muted); font-size: 11px; }
-  .preview-panel { position: sticky; top: 92px; overflow: hidden; border: 1px solid var(--ink); border-radius: var(--radius); background: white; }
-  .preview-heading { display: flex; justify-content: space-between; align-items: center; padding: 20px; }
-  .preview-heading .eyebrow { margin-bottom: 2px; }
-  .preview-heading h2 { margin: 0; font-size: 18px; }
-  .preview-heading button { border: 0; background: transparent; color: var(--accent); font-size: 12px; }
-  .preview-heading button:disabled { color: #aaaca5; }
-  #yaml-preview { min-height: 390px; max-height: 560px; margin: 0; border: 0; border-radius: 0; font-size: 11px; }
-  .next-actions { padding: 20px; border-top: 1px solid var(--line); }
-  .next-actions h3 { margin: 0; font-size: 16px; }
-  .next-actions p, .next-actions li { color: var(--muted); font-size: 12px; }
-  .next-actions ol { margin: 18px 0 0; padding-left: 20px; }
-  .action-stack { display: grid; gap: 8px; margin-top: 16px; }
-  @media (max-width: 900px) { .submit-grid { grid-template-columns: 1fr; } .preview-panel { position: static; } .review-flow small { display: none; } }
-  @media (max-width: 620px) { .review-flow { align-items: flex-start; flex-direction: column; } .review-flow i { display: none; } .mode-picker, .field-grid { grid-template-columns: 1fr; } }
+  .submit-section {
+    padding-top: 1px;
+  }
+  .review-flow {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 38px;
+    padding: 23px 0;
+    border-block: 1px solid var(--ink);
+  }
+  .review-flow div {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    align-items: center;
+    column-gap: 9px;
+  }
+  .review-flow span {
+    grid-row: 1 / 3;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    color: var(--blue);
+    font: italic 34px/1 var(--roman);
+  }
+  .review-flow strong {
+    font: 600 19px/1.6 var(--song);
+  }
+  .review-flow small {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .review-flow i {
+    color: #a7aaa1;
+    font-style: normal;
+  }
+  .submit-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 680px) minmax(310px, 1fr);
+    gap: 36px;
+    align-items: start;
+  }
+  .submission-form {
+    display: grid;
+    gap: 18px;
+  }
+  fieldset {
+    margin: 0;
+  }
+  .mode-picker {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 0;
+    border: 0;
+  }
+  .mode-picker legend {
+    margin-bottom: 10px;
+    font-size: 14px;
+    font-weight: 700;
+  }
+  .mode-picker label {
+    position: relative;
+    display: flex;
+    gap: 11px;
+    min-height: 100px;
+    padding: 17px;
+    border: 1px solid var(--line);
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .mode-picker label:has(input:checked) {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: inset 0 0 0 1px var(--accent);
+  }
+  .mode-picker input {
+    margin-top: 4px;
+    accent-color: var(--accent);
+  }
+  .mode-picker span {
+    display: grid;
+    align-content: start;
+    gap: 5px;
+  }
+  .mode-picker small {
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .form-section {
+    display: grid;
+    gap: 17px;
+    padding: 26px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: white;
+  }
+  .form-section-title {
+    display: flex;
+    gap: 12px;
+    padding-bottom: 17px;
+    border-bottom: 1px solid var(--line);
+  }
+  .form-section-title > span {
+    color: var(--accent);
+    font:
+      12px "SFMono-Regular",
+      monospace;
+  }
+  .form-section-title h2 {
+    margin: 0;
+    font: 610 22px var(--song);
+  }
+  .form-section-title p {
+    margin: 2px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .field-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+  .form-section label:not(.folder-drop) {
+    display: grid;
+    gap: 6px;
+  }
+  .form-section label > span {
+    font-size: 13px;
+    font-weight: 650;
+  }
+  .form-section input,
+  .form-section textarea,
+  .form-section select {
+    width: 100%;
+    padding: 10px 11px;
+    border: 1px solid #cfd1ca;
+    border-radius: 0;
+    background: white;
+    color: var(--ink);
+    outline: none;
+  }
+  .form-section input:focus,
+  .form-section textarea:focus,
+  .form-section select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .form-section small {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .folder-drop {
+    display: grid;
+    place-items: center;
+    min-height: 150px;
+    padding: 22px;
+    border: 1px dashed #aeb1a7;
+    border-radius: 0;
+    text-align: center;
+    cursor: pointer;
+  }
+  .folder-drop input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+  }
+  .folder-drop:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  .folder-drop span {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .folder-drop strong {
+    color: var(--accent);
+  }
+  .folder-result {
+    font-size: 12px;
+  }
+  .folder-result p {
+    margin: 5px 0;
+  }
+  .folder-result.valid {
+    color: var(--success);
+  }
+  .folder-result.invalid {
+    color: #a32b2b;
+  }
+  .agreement {
+    display: flex;
+    gap: 10px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .agreement input {
+    margin-top: 3px;
+    accent-color: var(--accent);
+  }
+  .form-error {
+    padding: 12px 14px;
+    border: 1px solid #e1a4a4;
+    border-radius: 0;
+    background: #fff1f1;
+    color: #8c2020;
+    font-size: 13px;
+  }
+  .generate-button {
+    width: 100%;
+  }
+  .privacy-note {
+    margin: -8px 0 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .preview-panel {
+    position: sticky;
+    top: 92px;
+    overflow: auto;
+    max-height: calc(100svh - 110px);
+    border: 1px solid var(--ink);
+    border-radius: var(--radius);
+    background: white;
+  }
+  .preview-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+  }
+  .preview-heading .eyebrow {
+    margin-bottom: 2px;
+  }
+  .preview-heading h2 {
+    margin: 0;
+    font: 610 22px var(--song);
+  }
+  .preview-heading button {
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font-size: 12px;
+  }
+  .preview-heading button:disabled {
+    color: #aaaca5;
+  }
+  #yaml-preview {
+    min-height: 250px;
+    max-height: 47svh;
+    margin: 0;
+    padding: 18px;
+    background: var(--soft);
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: 13px/1.7 var(--type);
+  }
+  .next-actions {
+    padding: 20px;
+    border-top: 1px solid var(--line);
+  }
+  .next-actions h3 {
+    margin: 0;
+    font-size: 16px;
+  }
+  .next-actions p,
+  .next-actions li {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .next-actions ol {
+    margin: 18px 0 0;
+    padding-left: 20px;
+  }
+  .action-stack {
+    display: grid;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  @media (max-width: 900px) {
+    .submit-grid {
+      grid-template-columns: 1fr;
+    }
+    .preview-panel {
+      position: static;
+      max-height: none;
+    }
+    .review-flow small {
+      display: none;
+    }
+  }
+  @media (max-width: 620px) {
+    .review-flow {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      padding: 14px 0;
+      margin-bottom: 25px;
+    }
+    .review-flow strong {
+      font-size: 16px;
+    }
+    .form-section {
+      padding: 18px 14px;
+    }
+    .submit-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .form-section,
+    .submission-form,
+    fieldset,
+    .form-section label {
+      min-width: 0;
+    }
+    .review-flow i {
+      display: none;
+    }
+    .mode-picker,
+    .field-grid {
+      grid-template-columns: 1fr;
+    }
+  }
 </style>

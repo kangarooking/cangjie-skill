@@ -1,7 +1,7 @@
 import type { RegistryEntry } from "./catalog";
 import { getEntrypointCount, getOutputMode } from "./catalog";
 
-export const INSTALL_GUIDE_URL = "https://kangarooking.github.io/cangjie-skill/install/cangjie-skill.md";
+export const INSTALL_GUIDE_URL = "https://cangjie-skill.com/install/cangjie-skill.md";
 
 /** 按输出模式生成安装提示词（方案 §11.5：install 按 output_mode 分支）。 */
 export function getAgentInstallPrompt(entry: RegistryEntry, guideUrl = INSTALL_GUIDE_URL): string {

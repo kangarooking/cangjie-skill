@@ -1,64 +1,297 @@
 ---
 import BaseLayout from "@/layouts/BaseLayout.astro";
-import { INSTALL_GUIDE_URL } from "@/lib/install";
+import { canonicalUrl } from "@/lib/seo";
+import TitlePlate from "@/components/press/TitlePlate.astro";
+import Prompt from "@/components/press/Prompt.astro";
+import { getAgentInstallPrompt } from "@/lib/install";
+import { loadCatalog } from "@/lib/catalog";
+import { packQuestion } from "@/lib/edition";
+import { INSTALL, TRY, REPOSITORY, pipeline } from "@/press/edition";
 import { withBase } from "@/lib/urls";
 
-const exampleInstallPrompt = "请根据 " + INSTALL_GUIDE_URL + "，从 https://github.com/kangarooking/buffett-letters-skill 安装 buffett-letters-skill。";
+const entry = (await loadCatalog()).find((item) => item.slug === "viral-copywriting-skill")!;
+const packLink = withBase("/skills/" + entry.slug);
+const check =
+  "请告诉我这次实际读取了哪个 SKILL.md，概括你采用的步骤。再举一个不适合用这个方法的例子，并解释原因。";
+const sections = [
+  ["choose", "挑一个技能包"],
+  ["install", "安装技能包"],
+  ["use", "试着提问"],
+  ["distill", "蒸馏自己的材料"],
+  ["steps", "蒸馏的七步"],
+  ["verify", "验证是否生效"],
+  ["troubleshoot", "常见问题"],
+];
 ---
 
-<BaseLayout title="使用教程 — 仓颉 Skill" description="从选择、安装到调用，快速学会在主流 AI 编程 Agent 中使用仓颉 Skill。">
-  <section class="page-hero"><div class="shell"><p class="eyebrow">Get started</p><h1>十分钟，让 Agent<br />用上专业方法</h1><p class="lede">Skill 不是一段需要复制粘贴的提示词，而是一套放在本地、可被 Agent 自动读取的工作方法。</p></div></section>
+<BaseLayout
+  title="使用教程 — 仓颉 Skill"
+  description="从技能库安装一个现成的技能包，或使用仓颉 Skill 把书稿、视频字幕和播客转写稿做成可调用的方法。"
+  schema={{
+    mainEntity: {
+      "@type": "HowTo",
+      name: "安装和使用仓颉 Skill 技能包",
+      step: [
+        ["choose", "选择任务对应的技能包"],
+        ["install", "复制安装提示词，交给支持 Skills 的助手"],
+        ["use", "结合自己的材料提出问题"],
+        ["verify", "检查助手读取的文件和实际执行步骤"],
+      ].map(([id, text], index) => ({
+        "@type": "HowToStep",
+        position: index + 1,
+        text,
+        url: canonicalUrl("/learn") + "#" + id,
+      })),
+    },
+  }}
+>
+  <TitlePlate title="使用教程" type="learn">
+    想解决眼前的问题，可以<a href="#choose">用现成的技能包</a>。<br />
+    手里有一本书、一段字幕或访谈稿，可以<a href="#distill">自己蒸馏</a>。
+  </TitlePlate>
 
   <div class="learn-layout shell">
-    <aside class="toc" aria-label="页面目录">
-      <strong>本页内容</strong>
-      <a href="#understand">1. 理解目录</a>
-      <a href="#choose">2. 选择 Skill</a>
-      <a href="#install">3. 交给 Agent 安装</a>
-      <a href="#use">4. 开始调用</a>
-      <a href="#verify">5. 验证是否生效</a>
-      <a href="#troubleshoot">常见问题</a>
+    <aside class="toc" aria-label="本页目录">
+      {
+        sections.map(([id, label], i) => (
+          <a href={"#" + id}>
+            <span>0{i + 1}</span>
+            {label}
+          </a>
+        ))
+      }
     </aside>
-
-    <article class="prose learn-prose">
-      <section id="understand"><p class="step-number">STEP 01</p><h2>先理解一个 Skill Pack</h2><p>一个 Skill Pack 是一个文件夹，里面可以包含多个面向具体场景的原子 Skill。每个原子 Skill 至少有一个 <code>SKILL.md</code>，用于告诉 Agent：什么时候使用、需要哪些输入、按什么步骤执行、最终交付什么。</p><div class="file-tree"><span>example-skill-pack/</span><span>├── README.md</span><span>├── research-analysis/</span><span>│&nbsp;&nbsp;&nbsp; └── SKILL.md</span><span>└── decision-checklist/</span><span>&nbsp;&nbsp;&nbsp;&nbsp;└── SKILL.md</span></div></section>
-
-      <section id="choose"><p class="step-number">STEP 02</p><h2>选择适合任务的 Pack</h2><p>进入 <a href={withBase("/skills")}>Skills 目录</a>，按领域或场景搜索。初次使用建议选一个和手头真实任务直接相关的 Pack，而不是一次安装全部内容。</p><div class="callout">例如：准备分析一家企业时选择投资类 Skill；要重写产品页面时选择文案类 Skill。</div></section>
-
-      <section id="install"><p class="step-number">STEP 03</p><h2>把安装提示词交给 Agent</h2><p>进入任意 Skill 详情页，点击「复制安装提示词」，然后直接发送给你正在使用的 Agent。无需自己判断 Codex、Claude Code、Cursor 或其他工具的目录。</p><div class="agent-install-demo"><span>安装提示词</span><p>{exampleInstallPrompt}</p></div><h3>Agent 会自动完成</h3><ul class="agent-checklist"><li>识别当前 Agent 和可用的 Skills 目录</li><li>读取来源仓库，检查 SKILL.md、风险与同名冲突</li><li>安装完整文件及其脚本、模板和资源</li><li>验证是否能被识别，并报告安装位置与结果</li></ul><div class="callout">只有遇到覆盖本地修改、执行未审查脚本、需要凭证或权限提升时，Agent 才应该暂停并询问你。</div></section>
-
-      <section id="use"><p class="step-number">STEP 04</p><h2>直接描述你的真实任务</h2><p>无需背诵特殊口令。说明目标、背景和希望得到的结果即可；如果希望明确指定，也可以直接说出 Skill 名称。</p><div class="prompt-example"><span>示例任务</span><p>请使用巴菲特股东信中的企业质量检查方法，分析这家公司过去五年的年报，并列出我还需要验证的关键假设。</p></div></section>
-
-      <section id="verify"><p class="step-number">STEP 05</p><h2>验证 Skill 是否生效</h2><p>让 Agent 说明它读取了哪个 Skill、当前采用了哪些步骤。一个正常生效的 Skill 应该让输出更有结构，而且包含该方法特有的检查项，而不是泛泛回答。</p><pre><code>开始前，请告诉我你将使用哪个 Skill，
-并用 3 点概括它要求你遵循的工作流程。</code></pre></section>
-
-      <section id="troubleshoot"><p class="step-number">TROUBLESHOOTING</p><h2>常见问题</h2><details><summary>Agent 没有识别到 Skill</summary><p>先检查目录层级：目标文件应为 <code>.../skill-name/SKILL.md</code>，而不是多套了一层压缩包目录。然后开启新会话再试。</p></details><details><summary>一次安装很多 Skill 会怎样？</summary><p>可以安装，但名称和触发描述过于相似时可能产生冲突。推荐围绕当前工作保留一组高频 Skill。</p></details><details><summary>Skill 会把资料上传到哪里？</summary><p>仓颉 Skill 本身只是本地文本和脚本。实际数据如何处理取决于你使用的 Agent、模型服务和 Skill 内部是否调用外部服务，安装前应检查仓库内容。</p></details></section>
+    <article>
+      <section id="choose">
+        <p class="eyebrow">01　/　Choose</p>
+        <h2>先挑一个手头的任务</h2>
+        <p>
+          假设你要给一款工具写标题。打开<a href={withBase("/skills")}>技能库</a>，搜索<a
+            href={withBase("/skills?q=文案")}>文案</a
+          >，点开<a href={packLink}>《爆款文案》</a>。浏览使用场景，确认这个技能包里有你要用的方法。
+        </p>
+        <details id="understand">
+          <summary>技能包、Skill 和能力卡有什么区别？</summary>
+          <p>
+            一个技能包可以放几个 Skill，也可以只有一个入口。AI 助手读取入口的 <code>SKILL.md</code
+            >，判断何时调用、需要什么材料、怎样执行。新版仓颉还能把许多方法写成能力卡，用到时再加载。入口数和方法数可能不同。
+          </p>
+          <pre><code>example-skill-pack/
+├── README.md
+├── research-analysis/
+│   └── SKILL.md
+└── decision-checklist/
+    └── SKILL.md</code></pre>
+        </details>
+      </section>
+      <section id="install">
+        <p class="eyebrow">02　/　Install</p>
+        <h2>把安装提示词发给 AI 助手</h2>
+        <p>
+          在技能包详情页复制安装提示词，发送给支持 Skills 的助手，如 Codex 或 Claude
+          Code。下面这条用的是《爆款文案》。
+        </p>
+        <Prompt text={getAgentInstallPrompt(entry)} action="复制安装提示词" />
+        <p>
+          请助手检查来源、目录和同名文件，并报告安装位置。涉及覆盖本地修改、运行未审查的脚本或增加权限时，先确认具体操作。
+        </p>
+      </section>
+      <section id="use">
+        <p class="eyebrow">03　/　Try it</p>
+        <h2>把问题说具体</h2>
+        <p>写清楚给谁看、他们有什么困扰、希望得到什么。这里用首页打字机演示过的「实用锦囊标题法」。</p>
+        <Prompt text={packQuestion(entry)} action="复制提问" />
+        <p>试着把「视频教程」换成你刚收藏的一期播客。检查新标题是否还说得清读者的具体烦恼和解决办法。</p>
+      </section>
+      <section id="distill">
+        <p class="eyebrow">04　/　Make your own</p>
+        <h2>从自己的材料里蒸馏方法</h2>
+        <h3>先安装仓颉 Skill</h3>
+        <p>
+          仓颉本身用来制作技能。把下面的安装请求发给助手，或去 <a
+            href={REPOSITORY + "/releases/latest"}
+            target="_blank"
+            rel="noopener noreferrer">GitHub Release ↗</a
+          > 手动下载通用 ZIP，解压后保留完整的 <code>cangjie-skill/</code> 目录。
+        </p>
+        <Prompt text={INSTALL} action="复制仓颉安装提示词" />
+        <h3>再给它一份原文</h3>
+        <p>
+          第一份材料可以很短。一章讲解方法的书稿、一段有具体步骤的字幕，或一期播客的文字稿都可以。先把材料交给助手，再发这条请求。
+        </p>
+        <Prompt text={TRY} action="复制蒸馏请求" />
+      </section>
+      <section id="steps">
+        <p class="eyebrow">05　/　RIA-TV++</p>
+        <h2>仓颉怎样把方法做成 Skill</h2>
+        <ol>
+          {
+            pipeline.map(([title, detail], i) => (
+              <li>
+                <>
+                  <span>0{i + 1}</span>
+                  <div>
+                    <>
+                      <strong>{title}</strong>
+                      <p>{detail}</p>
+                    </>
+                  </div>
+                </>
+              </li>
+            ))
+          }
+        </ol>
+      </section>
+      <section id="verify">
+        <p class="eyebrow">06　/　Verify</p>
+        <h2>确认助手用对了方法</h2>
+        <p>把下面的话接在刚完成的任务后面。对照安装目录和实际输出，看看步骤和方法的适用范围是否一致。</p>
+        <Prompt text={check} action="复制检查问题" />
+      </section>
+      <section id="troubleshoot">
+        <p class="eyebrow">07　/　FAQ</p>
+        <h2>常见问题</h2>
+        <details>
+          <summary>助手没有识别到 Skill 怎么办？</summary><p>
+            确认文件位于助手可读取的 <code>skill-name/SKILL.md</code
+            >，检查解压后是否多套了一层目录。新开一次会话，明确提到技能名再试。
+          </p>
+        </details>
+        <details>
+          <summary>一次装很多个技能包行吗？</summary><p>
+            可以。同名目录和相似的触发条件可能互相影响，建议先选一组经常要用的技能。
+          </p>
+        </details>
+        <details>
+          <summary>材料会发送到哪里？</summary><p>
+            本站的复制按钮只把文字放到剪贴板。你把材料交给助手后，具体处理方式取决于使用的助手、模型服务以及技能调用的外部服务。请先查看相应配置和脚本。
+          </p>
+        </details>
+      </section>
     </article>
   </div>
 </BaseLayout>
-
 <style>
-  .learn-layout { display: grid; grid-template-columns: 190px minmax(0, 720px); justify-content: center; gap: 70px; padding-top: 70px; }
-  .toc { position: sticky; top: 100px; align-self: start; display: grid; gap: 10px; font-size: 13px; }
-  .toc strong { margin-bottom: 7px; color: var(--ink); }
-  .toc a { color: var(--muted); }
-  .toc a:hover { color: var(--accent); }
-  .learn-prose section { scroll-margin-top: 90px; padding-bottom: 28px; }
-  .learn-prose section + section { border-top: 1px solid var(--line); }
-  .step-number { margin-top: 54px; color: var(--accent) !important; font: 12px "SFMono-Regular", monospace; letter-spacing: .08em; }
-  code { padding: 2px 5px; border-radius: 4px; background: var(--soft); color: var(--ink); font: 13px "SFMono-Regular", monospace; }
-  pre code { padding: 0; background: transparent; color: inherit; }
-  .file-tree { display: grid; margin-top: 22px; padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); font: 13px/1.8 "SFMono-Regular", monospace; }
-  .agent-install-demo { margin: 24px 0; padding: 20px; border: 1px solid var(--ink); border-radius: 8px; background: var(--soft); box-shadow: 5px 5px 0 var(--ink); }
-  .agent-install-demo span { color: var(--accent); font-size: 11px; font-weight: 750; text-transform: uppercase; }
-  .agent-install-demo p { margin: 9px 0 0; color: var(--ink); font-size: 14px; word-break: break-word; }
-  .agent-checklist { display: grid; gap: 9px; padding: 0; list-style: none; }
-  .agent-checklist li::before { content: "✓"; margin-right: 10px; color: var(--success); font-weight: 750; }
-  .prompt-example { margin-top: 22px; padding: 20px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent-soft); }
-  .prompt-example span { color: var(--accent); font-size: 12px; font-weight: 700; }
-  .prompt-example p { margin-bottom: 0; color: #263653; }
-  details { padding: 18px 0; border-top: 1px solid var(--line); }
-  details:last-child { border-bottom: 1px solid var(--line); }
-  summary { cursor: pointer; font-weight: 650; }
-  @media (max-width: 760px) { .learn-layout { grid-template-columns: 1fr; gap: 0; } .toc { display: none; } }
+  .learn-layout {
+    display: grid;
+    grid-template-columns: minmax(160px, 1fr) minmax(0, 760px);
+    gap: 6vw;
+    border-top: 1px solid var(--ink);
+    padding-top: 46px;
+  }
+  .toc {
+    position: sticky;
+    top: 111px;
+    align-self: start;
+    max-width: 269px;
+  }
+  .toc a {
+    display: flex;
+    gap: 22px;
+    align-items: center;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--line);
+    font: 540 17px var(--song);
+  }
+  .toc span,
+  li span {
+    font: 13px var(--type);
+    color: var(--blue);
+  }
+  .toc a:hover {
+    color: var(--blue);
+  }
+  section {
+    scroll-margin-top: 84px;
+    padding: 52px 0 48px;
+    border-bottom: 1px solid var(--line);
+  }
+  section:first-child {
+    padding-top: 0;
+    scroll-margin-top: 124px;
+  }
+  h2,
+  h3 {
+    margin: 0 0 18px;
+    font: 620 clamp(27px, 2.65vw, 37px) / 1.3 var(--song);
+    letter-spacing: -0.03em;
+  }
+  h3 {
+    font-size: 22px;
+    margin: 30px 0 12px;
+  }
+  article > section > p:not(.eyebrow),
+  details p {
+    font-size: 16px;
+    line-height: 1.92;
+    color: #333946;
+    text-wrap: pretty;
+  }
+  p:last-child {
+    margin-bottom: 0;
+  }
+  code {
+    font: 14px/1.65 var(--type);
+    overflow-wrap: anywhere;
+  }
+  pre {
+    padding: 18px 23px;
+    background: var(--soft);
+    overflow: auto;
+  }
+  article a,
+  :global(.learn .lede) a {
+    color: var(--blue);
+    text-decoration: underline;
+    text-underline-offset: 0.28em;
+    text-decoration-thickness: 1px;
+  }
+  details {
+    padding: 19px 0;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 100px;
+  }
+  summary {
+    font: 600 19px/1.5 var(--song);
+    cursor: pointer;
+  }
+  details[open] summary,
+  summary:hover {
+    color: var(--blue);
+  }
+  ol {
+    margin: 28px 0 0;
+    padding: 0;
+  }
+  li {
+    list-style: none;
+    display: flex;
+    gap: 23px;
+    border-top: 1px solid var(--line);
+    padding: 17px 0;
+  }
+  li span {
+    padding-top: 6px;
+  }
+  li strong {
+    font: 580 19px var(--song);
+  }
+  li p {
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  @media (max-width: 780px) {
+    .learn-layout {
+      grid-template-columns: 100%;
+      padding-top: 30px;
+    }
+    .toc {
+      display: none;
+    }
+    section {
+      padding: 36px 0;
+      scroll-margin-top: 60px;
+    }
+  }
 </style>

@@ -3,6 +3,8 @@ name: Registry and website checks
 on:
   pull_request:
     paths:
+      - "assets/wechat-personal-qr.jpg"
+      - "assets/wecom-cangjie-group-qr.png"
       - "registry/**"
       - "schemas/**"
       - "website/**"
@@ -10,6 +12,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "assets/wechat-personal-qr.jpg"
+      - "assets/wecom-cangjie-group-qr.png"
       - "registry/**"
       - "schemas/**"
       - "website/**"

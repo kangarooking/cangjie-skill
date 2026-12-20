@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths:
+      - "assets/wechat-personal-qr.jpg"
+      - "assets/wecom-cangjie-group-qr.png"
       - "registry/**"
       - "schemas/**"
       - "website/**"
@@ -31,9 +33,11 @@ jobs:
           path: ./website
           node-version: 24
         env:
-          SITE_URL: https://kangarooking.github.io
+          CANONICAL_SITE_URL: https://www.cangjie-skill.com
 
   deploy:
+    # The public site uses Cloudflare Pages. Keep the optional GitHub mirror only when enabled.
+    if: github.event_name == 'workflow_dispatch' || github.event.repository.has_pages == true
     needs: build
     runs-on: ubuntu-latest
     environment:

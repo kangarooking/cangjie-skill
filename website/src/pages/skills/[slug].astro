@@ -1,4 +1,9 @@
 ---
+import PackTitle from "@/components/press/PackTitle.astro";
+import { packQuestion } from "@/lib/edition";
+import Imprint from "@/components/press/Imprint.astro";
+import Prompt from "@/components/press/Prompt.astro";
+import { canonicalUrl } from "@/lib/seo";
 import BaseLayout from "@/layouts/BaseLayout.astro";
 import { getEntrypointCount, getOutputMode, loadCatalog, type RegistryEntry } from "@/lib/catalog";
 import { getAgentInstallPrompt, INSTALL_GUIDE_URL } from "@/lib/install";
@@ -9,10 +14,16 @@ export async function getStaticPaths() {
   return entries.map((entry) => ({ params: { slug: entry.slug }, props: { entry } }));
 }
 
-interface Props { entry: RegistryEntry }
+interface Props {
+  entry: RegistryEntry;
+}
 const { entry } = Astro.props;
 const repositoryPath = new URL(entry.source_url).pathname.replace(/^\//, "");
 const installPrompt = getAgentInstallPrompt(entry);
+const question = packQuestion(entry);
+const pageUrl = canonicalUrl(`/skills/${entry.slug}`);
+const skillId = `${pageUrl}#skill`;
+const breadcrumbId = `${pageUrl}#breadcrumb`;
 const qualityLabel = {
   verified: "已验证",
   community: "社区收录",
@@ -20,20 +31,78 @@ const qualityLabel = {
 }[entry.quality];
 ---
 
-<BaseLayout title={entry.name + " — 仓颉 Skill"} description={entry.summary}>
+<BaseLayout
+  title={entry.name + " — 仓颉 Skill"}
+  description={entry.summary}
+  schemaType="ItemPage"
+  schema={{
+    breadcrumb: { "@id": breadcrumbId },
+    mainEntity: { "@id": skillId },
+  }}
+  extraSchema={[
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": skillId,
+      name: entry.name,
+      description: entry.summary,
+      url: pageUrl,
+      codeRepository: entry.source_url,
+      programmingLanguage: "Markdown",
+      runtimePlatform: "AI Agent",
+      applicationCategory: "Agent Skill",
+      keywords: entry.domains.join(", "),
+      inLanguage: entry.language,
+      isAccessibleForFree: true,
+      isPartOf: { "@id": "https://www.cangjie-skill.com/#website" },
+    },
+    {
+      "@type": "BreadcrumbList",
+      "@id": breadcrumbId,
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "首页",
+          item: canonicalUrl("/"),
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "技能库",
+          item: canonicalUrl("/skills"),
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: entry.name,
+          item: pageUrl,
+        },
+      ],
+    },
+  ]}
+>
   <section class="detail-hero">
     <div class="shell">
-      <a class="back-link" href={withBase("/skills")}>← Skills 目录 / {entry.slug}</a>
+      <a class="back-link" href={withBase("/skills")}>← 返回技能库</a>
       <div class="detail-heading">
-        <div class="skill-symbol" aria-hidden="true">技</div>
+        <div class="skill-symbol"><Imprint slug={entry.slug} /></div>
         <div>
           <div class="detail-badges">
             <span class:list={["quality-badge", "quality-" + entry.quality]}>{qualityLabel}</span>
-            <span>安装后新增 {getEntrypointCount(entry)} 个可发现 Skill</span>
-            {getOutputMode(entry) !== "legacy-pack" && <span>{getOutputMode(entry) === "single" ? "单入口模式" : "Compact Pack"} · {entry.capability_count} 项能力</span>}
+            <span>{getEntrypointCount(entry)} 个 Skill 入口</span>
+            {
+              getOutputMode(entry) !== "legacy-pack" && (
+                <span>
+                  {getOutputMode(entry) === "single" ? "单入口模式" : "Compact Pack"} ·{" "}
+                  {entry.capability_count} 项能力
+                </span>
+              )
+            }
             <span>{entry.domains.join(" · ")}</span>
           </div>
-          <h1>{entry.name}</h1>
+          <h1>
+            <PackTitle name={entry.name} />
+          </h1>
           <p>{entry.summary}</p>
         </div>
       </div>
@@ -53,11 +122,20 @@ const qualityLabel = {
     <article class="detail-content">
       <section id="overview">
         <p class="eyebrow">Overview</p>
-        <h2>这个 Skill Pack 能做什么</h2>
-        <p class="section-lede">{entry.summary}</p>
+        <h2>装好后，试试这样问</h2>
+        <Prompt text={question} action="复制提问" />
         <dl class="overview-stats">
-          <div><dt>{getEntrypointCount(entry)}</dt><dd>可发现入口</dd></div>
-          {getOutputMode(entry) !== "legacy-pack" && <div><dt>{entry.capability_count}</dt><dd>经验证能力</dd></div>}
+          <div><dt>{getEntrypointCount(entry)}</dt><dd>Skill 入口</dd></div>
+          {
+            getOutputMode(entry) !== "legacy-pack" && (
+              <div>
+                <>
+                  <dt>{entry.capability_count}</dt>
+                  <dd>经验证能力</dd>
+                </>
+              </div>
+            )
+          }
           <div><dt>{entry.domains.length}</dt><dd>覆盖领域</dd></div>
           <div><dt>{entry.language.length}</dt><dd>支持语言</dd></div>
         </dl>
@@ -67,9 +145,16 @@ const qualityLabel = {
         <p class="eyebrow">Use cases</p>
         <h2>适合解决的问题</h2>
         <ul class="use-case-list">
-          {entry.use_cases.map((useCase, index) => (
-            <li><span>{String(index + 1).padStart(2, "0")}</span><strong>{useCase}</strong></li>
-          ))}
+          {
+            entry.use_cases.map((useCase, index) => (
+              <li>
+                <>
+                  <span>{String(index + 1).padStart(2, "0")}</span>
+                  <strong>{useCase}</strong>
+                </>
+              </li>
+            ))
+          }
         </ul>
       </section>
 
@@ -77,20 +162,35 @@ const qualityLabel = {
         <p class="eyebrow">How to use</p>
         <h2>安装后直接描述任务</h2>
         <ol class="usage-steps">
-          <li><span>1</span><div><strong>把右侧提示词发给 Agent</strong><p>Agent 会自动识别自己的 Skills 目录，检查来源并完成安装。</p></div></li>
-          <li><span>2</span><div><strong>说清楚你的真实任务</strong><p>提供目标、背景材料和期望结果，不需要记忆特殊命令。</p></div></li>
-          <li><span>3</span><div><strong>确认调用了正确方法</strong><p>让 Agent 说明选用了哪个原子 Skill，以及将遵循哪些步骤。</p></div></li>
+          <li>
+            <span>1</span><div>
+              <strong>把安装提示词发给 Agent</strong><p>
+                让 Agent 检查来源和同名文件，再将完整技能包安装到对应目录。
+              </p>
+            </div>
+          </li>
+          <li>
+            <span>2</span><div>
+              <strong>说清楚你的真实任务</strong><p>提供目标、背景材料和期望结果，不需要记忆特殊命令。</p>
+            </div>
+          </li>
+          <li>
+            <span>3</span><div>
+              <strong>确认调用了正确方法</strong><p>
+                让 Agent 说明选用了哪个原子 Skill，以及将遵循哪些步骤。
+              </p>
+            </div>
+          </li>
         </ol>
-        <div class="task-prompt">
-          <span>调用示例</span>
-          <p>请使用「{entry.name}」中最适合的方法处理我的任务。开始前，先说明你选择了哪个原子 Skill，以及它要求遵循的工作流程。</p>
-        </div>
+        <a class="text-link" href={withBase("/learn#verify")}>怎样确认 Skill 生效了？ ↗</a>
       </section>
 
       <section id="source">
         <p class="eyebrow">Source</p>
         <h2>公开来源与审核</h2>
-        <p class="section-lede">本站只负责索引和公开审核，Skill 源内容由对应仓库维护。安装前，Agent 会先读取来源、检查目录结构与潜在风险。</p>
+        <p class="section-lede">
+          技能包由源仓库维护。可以先阅读其中的 SKILL.md，确认触发条件、脚本和所需权限。
+        </p>
         <a class="source-row" href={entry.source_url} target="_blank" rel="noreferrer">
           <span><small>GitHub Repository</small><strong>{repositoryPath}</strong></span><b>打开源仓库 ↗</b>
         </a>
@@ -99,14 +199,11 @@ const qualityLabel = {
 
     <aside class="detail-sidebar">
       <section class="install-card">
-        <div class="agent-row" aria-hidden="true">
-          <span>C</span><span>Cl</span><span>Cu</span><span>W</span><span>+</span>
-        </div>
-        <p class="install-kicker">Agent Install</p>
-        <h2>把提示词发给你的 Agent</h2>
-        <p class="install-copy">无需选择平台或手动复制目录，Agent 会读取安装规范并适配当前环境。</p>
+        <p class="eyebrow">Install</p>
+        <h2>安装这个技能包</h2>
+        <p class="install-copy">把下面这段话交给支持 Skills 的 AI 助手，如 Codex 或 Claude Code。</p>
         <div class="install-prompt"><p>{installPrompt}</p></div>
-        <button class="copy-prompt" type="button" data-copy={installPrompt}>复制安装提示词</button>
+        <button class="copy-prompt" type="button" data-copy-text={installPrompt}>复制安装提示词</button>
         <div class="install-links">
           <a href={INSTALL_GUIDE_URL} target="_blank" rel="noreferrer">查看安装规范</a>
           <a href={entry.source_url} target="_blank" rel="noreferrer">查看源代码 ↗</a>
@@ -114,7 +211,7 @@ const qualityLabel = {
       </section>
 
       <section class="metadata-panel">
-        <h2>Registry 信息</h2>
+        <h2>条目信息</h2>
         <dl>
           <div><dt>Slug</dt><dd><code>{entry.slug}</code></dd></div>
           <div><dt>质量</dt><dd>{qualityLabel}</dd></div>
@@ -129,100 +226,367 @@ const qualityLabel = {
   </div>
 
   <script>
-    document.querySelectorAll<HTMLButtonElement>("[data-copy]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        await navigator.clipboard.writeText(button.dataset.copy ?? "");
-        button.textContent = "已复制，可以发给 Agent";
-        button.classList.add("copied");
-        setTimeout(() => {
-          button.textContent = "复制安装提示词";
-          button.classList.remove("copied");
-        }, 1800);
+    const sections = Array.from(document.querySelectorAll<HTMLElement>(".detail-content section"));
+    const tabs = Array.from(document.querySelectorAll<HTMLAnchorElement>(".detail-tabs a"));
+    function track() {
+      const last = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2;
+      const current = last
+        ? sections.length - 1
+        : Math.max(0, sections.filter((s) => s.getBoundingClientRect().top < 155).length - 1);
+      tabs.forEach((tab, i) => {
+        if (i === current) tab.setAttribute("aria-current", "location");
+        else tab.removeAttribute("aria-current");
       });
-    });
+    }
+    window.addEventListener("scroll", track, { passive: true });
+    track();
+    const back = document.querySelector<HTMLAnchorElement>(".back-link")!;
+    if (document.referrer && location.protocol !== "file:") {
+      const prev = new URL(document.referrer);
+      if (
+        prev.origin === location.origin &&
+        prev.pathname.replace(/\/$/, "") === back.pathname &&
+        prev.search
+      )
+        back.search = prev.search;
+    }
   </script>
 </BaseLayout>
 
 <style>
-  .detail-hero { padding: 38px 0 52px; border-bottom: 1px solid var(--line); background: var(--paper); }
-  .back-link { color: var(--muted); font-size: 13px; }
-  .back-link:hover { color: var(--accent); }
-  .detail-heading { display: grid; grid-template-columns: 70px minmax(0, 850px); gap: 24px; align-items: start; margin-top: 42px; }
-  .skill-symbol { display: grid; place-items: center; width: 70px; height: 70px; border-radius: 15px; background: var(--ink); color: white; font: 34px "Songti SC", serif; }
-  .detail-heading h1 { margin: 15px 0 10px; font-size: clamp(38px, 5vw, 58px); line-height: 1.08; letter-spacing: -.045em; }
-  .detail-heading p { max-width: 820px; margin: 0; color: var(--muted); font-size: 17px; }
-  .detail-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 11px; color: var(--muted); font-size: 12px; }
-  .detail-tabs { position: sticky; top: 68px; z-index: 8; border-bottom: 1px solid var(--line); background: rgba(255, 254, 249, .95); backdrop-filter: blur(12px); }
-  .detail-tabs .shell { display: flex; gap: 36px; height: 56px; align-items: center; }
-  .detail-tabs a { height: 56px; padding-top: 17px; color: var(--muted); font-size: 14px; }
-  .detail-tabs a:first-child { border-bottom: 2px solid var(--ink); color: var(--ink); font-weight: 700; }
-  .detail-tabs a:hover { color: var(--ink); }
-  .detail-grid { display: grid; grid-template-columns: minmax(0, 730px) 360px; justify-content: space-between; gap: 56px; padding-top: 22px; }
-  .detail-content section { scroll-margin-top: 138px; padding: 48px 0 58px; }
-  .detail-content section + section { border-top: 1px solid var(--line); }
-  .detail-content h2 { margin: 0 0 14px; font-size: 30px; line-height: 1.2; letter-spacing: -.03em; }
-  .section-lede { margin: 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
-  .overview-stats { display: grid; grid-template-columns: repeat(3, 1fr); margin: 34px 0 0; border-top: 1px solid var(--ink); }
-  .overview-stats div { padding: 20px 0; border-bottom: 1px solid var(--line); }
-  .overview-stats div + div { padding-left: 22px; border-left: 1px solid var(--line); }
-  .overview-stats dt { font-size: 28px; font-weight: 750; letter-spacing: -.04em; }
-  .overview-stats dd { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
-  .use-case-list { display: grid; gap: 0; margin: 30px 0 0; padding: 0; border-top: 1px solid var(--ink); list-style: none; }
-  .use-case-list li { display: grid; grid-template-columns: 52px 1fr; align-items: center; min-height: 72px; border-bottom: 1px solid var(--line); }
-  .use-case-list span { color: var(--accent); font: 12px "SFMono-Regular", monospace; }
-  .use-case-list strong { font-size: 16px; }
-  .usage-steps { display: grid; gap: 18px; margin: 30px 0; padding: 0; list-style: none; }
-  .usage-steps li { display: grid; grid-template-columns: 34px 1fr; gap: 14px; }
-  .usage-steps li > span { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: white; font-size: 12px; }
-  .usage-steps strong { font-size: 15px; }
-  .usage-steps p { margin: 3px 0 0; color: var(--muted); font-size: 14px; }
-  .task-prompt { padding: 20px; border: 1px solid var(--line); border-radius: 8px; background: var(--soft); }
-  .task-prompt span { color: var(--accent); font-size: 11px; font-weight: 750; text-transform: uppercase; }
-  .task-prompt p { margin: 9px 0 0; color: #41443e; }
-  .source-row { display: flex; justify-content: space-between; align-items: center; gap: 24px; margin-top: 26px; padding: 19px 20px; border: 1px solid var(--line); border-radius: 8px; }
-  .source-row:hover { border-color: var(--ink); }
-  .source-row span { display: grid; }
-  .source-row small { color: var(--muted); font-size: 11px; }
-  .source-row strong { overflow-wrap: anywhere; }
-  .source-row b { color: var(--accent); font-size: 13px; white-space: nowrap; }
-  .detail-sidebar { position: sticky; top: 146px; align-self: start; display: grid; gap: 18px; padding-top: 26px; }
-  .install-card { padding: 24px; border: 1px solid var(--ink); border-radius: 12px; background: white; box-shadow: 8px 8px 0 var(--ink); }
-  .agent-row { display: flex; gap: 7px; margin-bottom: 24px; }
-  .agent-row span { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 50%; background: var(--soft); color: var(--muted); font-size: 10px; font-weight: 750; }
-  .agent-row span:first-child { border-color: var(--ink); background: var(--ink); color: white; }
-  .install-kicker { margin: 0 0 4px; color: var(--accent); font: 11px "SFMono-Regular", monospace; letter-spacing: .08em; text-transform: uppercase; }
-  .install-card h2 { margin: 0; font-size: 22px; line-height: 1.3; letter-spacing: -.025em; }
-  .install-copy { margin: 9px 0 18px; color: var(--muted); font-size: 13px; }
-  .install-prompt { padding: 15px; border: 1px solid var(--line); border-radius: 7px; background: var(--soft); }
-  .install-prompt p { margin: 0; color: #4b4e47; font-size: 12px; line-height: 1.65; word-break: break-word; }
-  .copy-prompt { width: 100%; min-height: 46px; margin-top: 13px; border: 1px solid var(--accent); border-radius: 8px; background: var(--accent); color: white; font-weight: 700; }
-  .copy-prompt:hover { filter: brightness(.94); }
-  .copy-prompt.copied { border-color: var(--success); background: var(--success); }
-  .install-links { display: flex; justify-content: space-between; margin-top: 14px; }
-  .install-links a { color: var(--muted); font-size: 11px; }
-  .install-links a:hover { color: var(--accent); }
-  .metadata-panel { padding: 22px; border: 1px solid var(--line); border-radius: 10px; background: white; }
-  .metadata-panel h2 { margin: 0 0 12px; font-size: 16px; }
-  .metadata-panel dl { margin: 0; }
-  .metadata-panel dl div { display: grid; grid-template-columns: 72px 1fr; padding: 11px 0; border-top: 1px solid var(--line); }
-  .metadata-panel dt { color: var(--muted); font-size: 11px; }
-  .metadata-panel dd { margin: 0; overflow-wrap: anywhere; font-size: 12px; text-align: right; }
-  .metadata-panel > p { margin: 18px 0 0; color: var(--muted); font-size: 11px; }
-  .active-dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: #27a05c; }
-  @media (max-width: 900px) {
-    .detail-grid { grid-template-columns: 1fr; }
-    .detail-sidebar { position: static; order: -1; grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr); }
-    .install-card { box-shadow: 5px 5px 0 var(--ink); }
+  .detail-hero {
+    padding: 31px 0 43px;
   }
-  @media (max-width: 640px) {
-    .detail-heading { grid-template-columns: 50px 1fr; gap: 15px; margin-top: 30px; }
-    .skill-symbol { width: 50px; height: 50px; border-radius: 11px; font-size: 24px; }
-    .detail-heading h1 { font-size: 36px; }
-    .detail-tabs { top: 60px; overflow-x: auto; }
-    .detail-tabs .shell { width: max-content; min-width: 100%; gap: 26px; }
-    .detail-sidebar { grid-template-columns: 1fr; }
-    .overview-stats { grid-template-columns: 1fr; }
-    .overview-stats div + div { padding-left: 0; border-left: 0; }
-    .source-row { align-items: flex-start; flex-direction: column; }
+  .back-link {
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .back-link:hover {
+    color: var(--blue);
+  }
+  .detail-heading {
+    display: grid;
+    grid-template-columns: 1fr 177px;
+    align-items: center;
+    gap: 32px;
+    margin-top: 23px;
+  }
+  .skill-symbol {
+    grid-column: 2;
+    grid-row: 1;
+    padding: 9px;
+    box-shadow:
+      1px 4px 20px #111e3324,
+      0 0 2px #1b243233;
+    transform: rotate(7deg);
+    background: white;
+    margin-right: 6px;
+  }
+  .detail-heading h1 {
+    margin: 14px 0;
+    font: 620 clamp(39px, 5.45vw, 80px) / 1.25 var(--song);
+    color: var(--blue);
+    letter-spacing: -0.045em;
+  }
+  .detail-heading p {
+    margin: 0;
+    max-width: 46em;
+    font: 520 clamp(17px, 1.43vw, 21px) / 1.7 var(--song);
+    text-wrap: pretty;
+  }
+  .detail-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 20px;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .detail-tabs {
+    position: sticky;
+    top: 72px;
+    z-index: 8;
+    background: #fffffffa;
+    border-block: 1px solid var(--line);
+  }
+  .detail-tabs .shell {
+    display: flex;
+    gap: clamp(17px, 4vw, 69px);
+    align-items: center;
+  }
+  .detail-tabs a {
+    padding: 16px 0;
+    border-bottom: 2px solid transparent;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+  .detail-tabs a[aria-current] {
+    color: var(--blue);
+    border-color: currentColor;
+  }
+  .detail-tabs a:hover {
+    color: var(--blue);
+  }
+  .detail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 33%);
+    gap: clamp(45px, 8vw, 120px);
+    align-items: start;
+  }
+  .detail-content section {
+    scroll-margin-top: 133px;
+    padding: 53px 0;
+  }
+  .detail-content section + section {
+    border-top: 1px solid var(--ink);
+  }
+  .detail-grid h2 {
+    font: 630 clamp(27px, 2.74vw, 37px) / 1.26 var(--song);
+    margin: 0;
+    letter-spacing: -0.04em;
+  }
+  .section-lede {
+    margin: 19px 0 0;
+    color: var(--muted);
+    font-size: 16px;
+    line-height: 1.78;
+  }
+  .overview-stats {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 30px 0 0;
+    gap: 22px 6.4vw;
+  }
+  .overview-stats dt {
+    font: italic 43px/1.1 var(--roman);
+    color: var(--blue);
+  }
+  .overview-stats dd {
+    margin: 9px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .use-case-list,
+  .usage-steps {
+    margin: 27px 0 0;
+    list-style: none;
+    padding: 0;
+  }
+  .use-case-list li,
+  .usage-steps li {
+    display: grid;
+    grid-template-columns: 47px 1fr;
+    align-items: center;
+    padding: 17px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .use-case-list span,
+  .usage-steps span {
+    font: 14px var(--type);
+    color: var(--blue);
+  }
+  .use-case-list strong,
+  .usage-steps strong {
+    font: 570 19px/1.45 var(--song);
+  }
+  .usage-steps li {
+    align-items: baseline;
+  }
+  .usage-steps {
+    margin-bottom: 26px;
+  }
+  .usage-steps p {
+    margin: 7px 0 0;
+    color: var(--muted);
+    font-size: 15px;
+  }
+  .source-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    margin-top: 24px;
+    padding: 19px 0;
+    border-block: 1px solid var(--line);
+  }
+  .source-row:hover {
+    border-color: var(--ink);
+  }
+  .source-row span {
+    display: grid;
+  }
+  .source-row small {
+    color: var(--muted);
+    font-size: 13px;
+  }
+  .source-row strong,
+  .metadata-panel {
+    overflow-wrap: anywhere;
+  }
+  .source-row b {
+    color: var(--accent);
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .detail-sidebar {
+    display: grid;
+    gap: 34px;
+    padding-top: 44px;
+  }
+  .install-card {
+    padding: 24px 26px;
+    background: var(--soft);
+    border-top: 2px solid var(--blue);
+  }
+  .detail-sidebar h2 {
+    font-size: 25px;
+  }
+  .install-copy {
+    margin: 14px 0;
+    color: var(--muted);
+    font-size: 14px;
+  }
+  .install-prompt {
+    background: white;
+    padding: 14px;
+  }
+  .install-prompt p {
+    margin: 0;
+    font: 500 15px/1.65 var(--song);
+    overflow-wrap: anywhere;
+  }
+  .copy-prompt {
+    width: 100%;
+    min-height: 46px;
+    margin-top: 14px;
+    border: none;
+    background: var(--blue);
+    color: white;
+    font-size: 15px;
+  }
+  .copy-prompt:hover {
+    background: #003ea2;
+  }
+  .install-links {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  .install-links a:hover {
+    color: var(--blue);
+  }
+  .metadata-panel h2 {
+    font-size: 22px;
+  }
+  .metadata-panel dl {
+    margin: 14px 0 0;
+  }
+  .metadata-panel dl div {
+    display: grid;
+    grid-template-columns: 72px 1fr;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .metadata-panel dt,
+  .metadata-panel p {
+    color: var(--muted);
+  }
+  .metadata-panel dd {
+    margin: 0;
+    text-align: right;
+  }
+  .metadata-panel p {
+    font-size: 13px;
+  }
+  .active-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    margin-right: 6px;
+    border-radius: 50%;
+    background: #188060;
+  }
+  @media (min-width: 901px) and (min-height: 1120px) {
+    .detail-sidebar {
+      position: sticky;
+      top: 148px;
+    }
+  }
+  @media (max-width: 900px) {
+    .detail-grid {
+      grid-template-columns: 100%;
+      gap: 17px;
+    }
+    .detail-sidebar {
+      display: contents;
+    }
+    .install-card {
+      order: -1;
+      margin-top: 27px;
+    }
+    .detail-heading {
+      grid-template-columns: 1fr 125px;
+    }
+    .metadata-panel {
+      order: 1;
+    }
+  }
+  @media (max-width: 680px) {
+    .detail-heading {
+      position: relative;
+      display: block;
+      margin-top: 32px;
+    }
+    .skill-symbol {
+      position: absolute;
+      right: 3px;
+      top: 4px;
+      width: 21%;
+      padding: 4px;
+    }
+    .detail-heading h1,
+    .detail-badges {
+      width: 75%;
+    }
+    .detail-badges {
+      gap: 4px 9px;
+      font-size: 12px;
+    }
+    .detail-heading h1 {
+      font-size: clamp(29px, 8.15vw, 42px);
+      text-wrap: balance;
+    }
+    .detail-heading p {
+      font-size: 16px;
+    }
+    .detail-tabs {
+      top: 60px;
+    }
+    .detail-tabs .shell {
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .detail-tabs a {
+      font-size: 14px;
+      padding: 12px 0;
+    }
+    .detail-hero {
+      padding: 22px 0 30px;
+    }
+    .detail-content section {
+      scroll-margin-top: 108px;
+      padding: 39px 0;
+    }
+    .install-card {
+      padding: 20px;
+    }
+    .source-row {
+      flex-direction: column;
+      align-items: start;
+    }
   }
 </style>

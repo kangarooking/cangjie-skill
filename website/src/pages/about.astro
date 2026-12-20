@@ -1,0 +1,144 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import TitlePlate from "@/components/press/TitlePlate.astro";
+import ContactLinks from "@/components/press/ContactLinks.astro";
+import { getCatalogStats, loadCatalog } from "@/lib/catalog";
+import { SOURCE_REPOSITORY, PROJECT_LICENSE, GEO_LAST_UPDATED } from "@/lib/geo";
+import { CANONICAL_ORIGIN } from "@/lib/seo";
+import { withBase } from "@/lib/urls";
+
+const stats = getCatalogStats(await loadCatalog());
+const totals = [
+  [stats.packs, "技能包"],
+  [stats.skills + stats.v2Entrypoints, "Skill 入口"],
+  [stats.domains, "领域"],
+  [stats.contributors, "来源账号"],
+];
+const paths = [
+  ["使用教程", "/learn"],
+  ["技能库", "/skills"],
+  ["提交技能包", "/submit"],
+  ["常见问题", "/faq"],
+];
+---
+
+<BaseLayout
+  title="关于仓颉 Skill — 开源 Agent Skills 中文知识库"
+  description="了解仓颉 Skill 怎样把书籍、视频和播客里的方法转化为 AI 助手可以调用的技能，查看开源仓库、数据来源和共建方式。"
+  schemaType="AboutPage"
+  schema={{ mainEntity: { "@id": CANONICAL_ORIGIN + "/#organization" }, dateModified: GEO_LAST_UPDATED }}
+>
+  <TitlePlate title="关于仓颉" type="about">
+    仓颉 Skill（Cangjie Skill）是一个开源的 Agent Skills 中文知识库。我们把书、视频和播客中的方法整理成 AI
+    助手能反复调用的技能。
+  </TitlePlate>
+
+  <div class="shell binding">
+    <dl>
+      {
+        totals.map(([value, label]) => (
+          <div>
+            <>
+              <dt>{label}</dt>
+              <dd>{value}</dd>
+            </>
+          </div>
+        ))
+      }
+    </dl>
+    <div class="leaf">
+      <h2>一本书能做什么？</h2>
+      <div>
+        <p>
+          比如，你读过《爆款文案》，现在要给一段教程起标题。把主题和读者的烦恼告诉助手，它就可以用书里的「实用锦囊标题法」写出几种方案。你还可以请它指出每个标题用了哪一步。
+        </p>
+        <p>
+          每个 Skill
+          都说明了什么时候用、要准备什么、怎么做、怎样检查结果。手边有自己的原文，也可以跟着教程把一段材料蒸馏成新技能。
+        </p>
+        <nav>{paths.map(([name, path]) => <a href={withBase(path)}>{name} ↗</a>)}</nav>
+      </div>
+    </div>
+    <div class="leaf">
+      <h2>从哪里来？</h2>
+      <div>
+        <p>
+          技能库、详情页和公开数据来自同一份登记表。点开技能包就能找到来源仓库。仓颉代码使用 {PROJECT_LICENSE}
+          许可证，外部技能包的使用范围请以各自仓库为准。
+        </p>
+        <nav>
+          <a href={SOURCE_REPOSITORY}>GitHub ↗</a>
+          <a href={withBase("/registry.json")}>技能目录 JSON ↗</a>
+          <a href={withBase("/llms-full.txt")}>项目资料 TXT ↗</a>
+        </nav>
+      </div>
+    </div>
+    <div class="leaf">
+      <h2>一起做点什么？</h2>
+      <div>
+        <p>有问题或合作想法，可以直接找作者袋鼠帝。想看看其他人怎样用 Skill，欢迎进群分享。</p>
+        <nav aria-label="微信联系"><ContactLinks /></nav>
+      </div>
+    </div>
+  </div>
+</BaseLayout>
+<style>
+  dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    padding: 28px 0 40px;
+    border-top: 1px solid;
+  }
+  dl div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 9px;
+  }
+  dt {
+    font: 520 16px/1.5 var(--song);
+  }
+  dd {
+    font: italic clamp(46px, 5.8vw, 88px) / 1 var(--roman);
+    margin: 0;
+    color: var(--blue);
+  }
+  .leaf {
+    display: grid;
+    grid-template-columns: 37% 1fr;
+    border-top: 1px solid var(--line);
+    padding: 40px 0 51px;
+    line-height: 1.93;
+  }
+  h2 {
+    font: 600 clamp(25px, 2.6vw, 38px) / 1.45 var(--song);
+    margin: 0;
+  }
+  p {
+    max-width: 42em;
+    margin: 0 0 1em;
+  }
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 26px;
+  }
+  nav :global(a) {
+    color: var(--blue);
+    font: 580 17px/1.55 var(--song);
+    border-bottom: 1px solid;
+  }
+  @media (max-width: 680px) {
+    dl {
+      grid-template-columns: 1fr 1fr;
+    }
+    .leaf {
+      display: block;
+      padding: 26px 0 32px;
+    }
+    h2 {
+      margin-bottom: 14px;
+    }
+  }
+</style>

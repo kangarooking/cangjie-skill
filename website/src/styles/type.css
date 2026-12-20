@@ -1,0 +1,57 @@
+@font-face {
+  font-family: Cangjie Song;
+  src: url(/press/fonts/Song.woff2) format("woff2");
+  font-weight: 400 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Cangjie Display;
+  src: url(/press/fonts/Bodoni.woff2) format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: Cangjie Display;
+  src: url(/press/fonts/Bodoni-Italic.woff2) format("woff2");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: Cangjie Display;
+  src: url(/press/fonts/Bodoni-Text-Italic.woff2) format("woff2");
+  font-weight: 580;
+  font-style: italic;
+  font-display: swap;
+}
+:root {
+  --song: "Cangjie Song", "Songti SC", "Noto Serif CJK SC", STSong, SimSun, serif;
+  --roman: "Cangjie Display", Didot, "Bodoni 72", "Times New Roman", serif;
+  --plain: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  --type: "SFMono-Regular", Menlo, Consolas, monospace;
+  --blue: #005de4;
+}
+::selection {
+  color: white;
+  background: #005de4;
+}
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 5px;
+}
+.press-icon {
+  display: inline-block;
+  vertical-align: -0.13em;
+  width: 0.96em;
+  height: 0.96em;
+  flex: none;
+  pointer-events: none;
+}
+[hidden] {
+  display: none !important;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}

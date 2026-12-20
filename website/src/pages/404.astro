@@ -1,0 +1,21 @@
+---
+import BaseLayout from "@/layouts/BaseLayout.astro";
+import { withBase } from "@/lib/urls";
+---
+
+<BaseLayout title="页面未找到 — 仓颉 Skill" description="返回首页或在技能库中继续查找。" noindex>
+  <section class="shell page-hero">
+    <p class="eyebrow">404</p>
+    <h1>页面未找到</h1>
+    <p class="lede">链接可能已更新。试试在技能库里搜索书名或想做的事。</p>
+    <div class="button-row">
+      <a class="button accent" href={withBase("/skills")}>浏览技能库</a>
+      <a class="button" href={withBase("/")}>返回首页</a>
+    </div>
+  </section>
+</BaseLayout>
+<style>
+  .button-row {
+    margin-top: 38px;
+  }
+</style>

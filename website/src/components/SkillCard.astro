@@ -1,14 +1,18 @@
 ---
+import PackTitle from "@/components/press/PackTitle.astro";
+import Icon from "./press/Icon.astro";
+import Imprint from "./press/Imprint.astro";
 import type { RegistryEntry } from "@/lib/catalog";
 import { getEntrypointCount, getOutputMode, searchableText } from "@/lib/catalog";
 import { withBase } from "@/lib/urls";
 
 interface Props {
   entry: RegistryEntry;
+  number: number;
   filterable?: boolean;
 }
 
-const { entry, filterable = false } = Astro.props;
+const { entry, number, filterable = false } = Astro.props;
 const qualityLabel = {
   verified: "已验证",
   community: "社区收录",
@@ -32,14 +36,19 @@ const countLabel =
   data-quality={filterable ? entry.quality : undefined}
   data-source={filterable ? entry.source_type : undefined}
 >
+  <span class="entry-no">{String(number).padStart(2, "0")}</span>
+  <Imprint slug={entry.slug} />
+  <div class="entry-text">
+    <h2>
+      <a href={withBase("/skills/" + entry.slug)}
+        ><PackTitle name={entry.name} /></a>
+    </h2>
+    <p>{entry.summary}</p>
+    <div class="tag-list" aria-label="领域">{entry.domains.join("　/　")}</div>
+  </div>
   <div class="card-topline">
-    <span class:list={["quality-badge", `quality-${entry.quality}`]}>{qualityLabel}</span>
     <span class="skill-count">{countLabel}</span>
+    <span class:list={["quality-badge", "quality-" + entry.quality]}>{qualityLabel}</span>
   </div>
-  <h3><a href={withBase(`/skills/${entry.slug}`)}>{entry.name}</a></h3>
-  <p>{entry.summary}</p>
-  <div class="tag-list" aria-label="领域">
-    {entry.domains.map((domain) => <span>{domain}</span>)}
-  </div>
-  <a class="card-link" href={withBase(`/skills/${entry.slug}`)} aria-label={`查看 ${entry.name}`}>查看详情 <span>→</span></a>
+  <Icon name="arrow-up-right" />
 </article>
