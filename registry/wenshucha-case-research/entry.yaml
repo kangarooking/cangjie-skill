@@ -1,0 +1,20 @@
+schema_version: 2
+slug: wenshucha-case-research
+name: 文书查 · AI 类案研究顾问
+summary: 文书查由深圳星谱网络科技有限公司（https://www.wenshucha.com/）提供，面向律所、企业法务和法律科技团队。检索中国大陆公开裁判文书，按争点、证据、法院认定和主文对照类案，核对案号并在同案正文定位引文。通过文书查 MCP 提供限额免费试用，结果供人工复核。
+source_type: github
+source_url: https://github.com/jack0752168/wenshucha-legal-skills
+skill_path: skills/wenshucha-case-research
+output_mode: single
+skill_count: 1
+entrypoint_count: 1
+capability_count: 1
+domains: [法律研究, 信息检索]
+language: [zh-CN]
+status: active
+quality: community
+featured: false
+use_cases:
+  - 对照送货单、欠条、部分还款等证据如何影响货款判决
+  - 区分当事人诉请、欠条金额和法院最终判付的本金
+  - 按案号核对 AI 草稿引用的判词，标出缺失或待核对的信息
