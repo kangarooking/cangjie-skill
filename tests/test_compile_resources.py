@@ -1,4 +1,5 @@
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -8,7 +9,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from compile_single import build_tree
+from compile_single import build_tree, write_tree
 from compile_pack import compile_pack_tree
 
 
@@ -37,6 +38,14 @@ class ResourceCompileTests(unittest.TestCase):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(content, encoding="utf-8")
         return path
+
+    def redirect_directory(self, link, target):
+        if os.name == "nt":
+            from _winapi import CreateJunction
+
+            CreateJunction(str(target), str(link))
+        else:
+            link.symlink_to(target, target_is_directory=True)
 
     def compile(self, pack=False):
         self.write("verified.yaml", yaml.safe_dump(self.bundle))
@@ -69,6 +78,53 @@ class ResourceCompileTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     self.compile()
 
+    def test_card_must_stay_inside_bundle(self):
+        with tempfile.TemporaryDirectory() as outside:
+            sentinel = Path(outside) / "card.md"
+            sentinel.write_text("outside bundle", encoding="utf-8")
+            for rel in (str(sentinel), "../card.md", r"..\card.md"):
+                for pack in (False, True):
+                    with self.subTest(rel=rel, pack=pack):
+                        self.bundle["capabilities"][0]["card"] = rel
+                        with self.assertRaisesRegex(ValueError, "contained relative path"):
+                            self.compile(pack=pack)
+
+    def test_build_rejects_directory_names_with_path_components(self):
+        self.bundle["router_entry"]["name"] = "../outside"
+        with self.assertRaisesRegex(ValueError, "Invalid skill directory name"):
+            self.compile(pack=True)
+        self.bundle["capabilities"][0]["slug"] = "../outside"
+        with self.assertRaisesRegex(ValueError, "Invalid skill directory name"):
+            self.compile()
+
+    def test_output_paths_are_checked_before_any_write(self):
+        sentinel = self.write("sentinel.md", "keep me")
+        out = self.root / "output"
+        for rel in ("../sentinel.md", str(sentinel), r"..\sentinel.md"):
+            with self.subTest(rel=rel):
+                with self.assertRaisesRegex(ValueError, "contained relative path"):
+                    write_tree({"SKILL.md": "valid", rel: "replacement"}, out)
+                self.assertFalse(out.exists())
+                self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep me")
+
+    def test_compiler_rejects_redirected_inputs_and_outputs(self):
+        outside = tempfile.TemporaryDirectory()
+        self.addCleanup(outside.cleanup)
+        sentinel = Path(outside.name) / "sentinel.md"
+        sentinel.write_text("keep me", encoding="utf-8")
+        out = self.root / "output"
+        out.mkdir()
+        for link in (self.root / "cards/redirect", out / "redirect"):
+            self.redirect_directory(link, sentinel.parent)
+        self.bundle["capabilities"][0]["card"] = "cards/redirect/sentinel.md"
+        for pack in (False, True):
+            with self.subTest(pack=pack):
+                with self.assertRaisesRegex(ValueError, "redirects"):
+                    self.compile(pack=pack)
+        with self.assertRaisesRegex(ValueError, "redirects"):
+            write_tree({"redirect/sentinel.md": "replacement"}, out)
+        self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep me")
+
     def test_cli_compile_with_resources_validates_and_preserves_bytes(self):
         self.write("book/overview.md", "# Overview\nSynthetic source only.\n")
         self.write("book/glossary.md", "# Glossary\namount: quantity times price\n")
@@ -88,7 +144,7 @@ class ResourceCompileTests(unittest.TestCase):
                 for path in paths:
                     self.assertEqual(path.read_bytes(), source.read_bytes())
 
-    def test_missing_directory_symlink_and_binary_rejected(self):
+    def test_missing_directory_redirect_and_binary_rejected(self):
         self.bundle["capabilities"][0]["resources"] = ["resources/input.csv"]
         with self.assertRaises(ValueError):
             self.compile()
@@ -98,10 +154,11 @@ class ResourceCompileTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.compile()
         (resource_dir / "input.csv").rmdir()
-        (resource_dir / "input.csv").symlink_to(self.root / "cards/calculate.md")
-        with self.assertRaises(ValueError):
+        self.redirect_directory(resource_dir / "redirect", self.root / "cards")
+        self.bundle["capabilities"][0]["resources"] = ["resources/redirect/calculate.md"]
+        with self.assertRaisesRegex(ValueError, "redirects"):
             self.compile()
-        (resource_dir / "input.csv").unlink()
+        self.bundle["capabilities"][0]["resources"] = ["resources/input.csv"]
         (resource_dir / "input.csv").write_bytes(b"\x00\xff")
         with self.assertRaises(ValueError):
             self.compile()

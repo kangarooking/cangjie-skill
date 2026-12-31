@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import shutil
 import subprocess
 import sys
@@ -30,7 +31,10 @@ from cangjie_common import (  # noqa: E402
     atomic_publish,
     create_run_workdir,
     dump_json,
+    contained_path,
+    load_bundle,
     load_yaml,
+    reject_redirect,
     new_run_id,
     sha256_file,
     snapshot_dir,
@@ -151,10 +155,9 @@ def cmd_compile(args) -> int:
 
     bundle_dir = Path(args.bundle)
     sidecar = bundle_dir.parent if bundle_dir.name == "capabilities" else bundle_dir
+    decision = decide(bundle_dir, args.output, args.purpose)
     run_id = new_run_id()
     workdir = create_run_workdir(sidecar, run_id)
-
-    decision = decide(bundle_dir, args.output, args.purpose)
     dump_json(workdir / "output-decision.json", decision)
     (workdir / "output-decision.md").write_text(render_report(decision, bundle_dir), encoding="utf-8")
     print(render_report(decision, bundle_dir))
@@ -167,9 +170,9 @@ def cmd_compile(args) -> int:
         bundle_dir, allow_over_budget=args.allow_over_budget)
 
     target = Path(args.out)
+    reject_redirect(target)
     staging = target.parent / f".staging-{run_id}-{target.name}"
-    if staging.exists():
-        shutil.rmtree(staging)
+    staging.mkdir(parents=True, exist_ok=False)
     write_tree(files, staging)
 
     check = subprocess.run([sys.executable, str(SCRIPTS / "validate_skill_pack.py"), str(staging)],
@@ -181,11 +184,15 @@ def cmd_compile(args) -> int:
 
     with WriterLock(target):
         if target.exists():
-            snap = snapshot_dir(target, sidecar / "snapshots", f"pre-{run_id}")
+            snapshots = contained_path(sidecar, "snapshots")
+            for directory, dirs, names in os.walk(target):
+                for name in dirs + names:
+                    reject_redirect(Path(directory) / name)
+            snap = snapshot_dir(target, snapshots, f"pre-{run_id}")
             print(f"已快照旧版本: {snap}")
         atomic_publish(staging, target, {
-            "bundle_id": load_yaml(bundle_dir / "verified.yaml")["bundle_id"],
-            "bundle_sha256": sha256_file(bundle_dir / "verified.yaml"),
+            "bundle_id": load_bundle(bundle_dir)["bundle_id"],
+            "bundle_sha256": sha256_file(contained_path(bundle_dir, "verified.yaml")),
             "variant": selected,
             "run_id": run_id,
             "decision": decision,
