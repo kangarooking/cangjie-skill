@@ -26,7 +26,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from cangjie_common import TOOL_VERSION, load_yaml  # noqa: E402
+from cangjie_common import TOOL_VERSION, contained_path, load_bundle  # noqa: E402
 
 MD_LINK_RE = re.compile(r"\[([^\]]+)\]\(([^)#\s]+?)(?:#[^)\s]*)?\)")
 
@@ -63,13 +63,8 @@ def capability_resources(bundle_dir: Path, cap: dict) -> dict[str, str]:
         # 采用可移植的受限路径，既防越界，也使生成的 Markdown 链接无歧义。
         if not re.fullmatch(r"resources/(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*", rel):
             raise ValueError(f"无效资源路径（必须在 resources/ 下）: {rel!r}")
-        path = bundle_dir / rel
-        cur = bundle_dir
-        for part in Path(rel).parts:
-            cur = cur / part
-            if cur.is_symlink():
-                raise ValueError(f"资源不能是符号链接: {rel}")
-        if not path.resolve().is_relative_to(bundle_dir.resolve()) or not path.is_file():
+        path = contained_path(bundle_dir, rel)
+        if not path.is_file():
             raise ValueError(f"资源不存在、不是文件或越界: {rel}")
         try:
             content = path.read_bytes().decode("utf-8")
@@ -188,29 +183,38 @@ def build_cheatsheet_md(caps: list[dict], book: dict) -> str:
 
 def build_tree(bundle_dir: Path, variant: str) -> dict[str, str]:
     """返回 {相对路径: 内容}。纯函数，供 compile_pack.py 与 cangjie.py 复用。"""
-    bundle = load_yaml(bundle_dir / "verified.yaml")
+    bundle = load_bundle(bundle_dir)
     caps = active_capabilities(bundle)
 
     files: dict[str, str] = {}
     files["SKILL.md"] = build_entry_md(bundle, variant)
     for cap in caps:
+        validate_directory_name(cap["slug"])
         files.update(capability_resources(bundle_dir, cap))
         files[f"references/capabilities/{cap['slug']}.md"] = (
-            (bundle_dir / cap["card"]).read_text(encoding="utf-8") + resource_links(cap, "../../"))
+            contained_path(bundle_dir, cap["card"]).read_text(encoding="utf-8") + resource_links(cap, "../../"))
     files["references/capability-index.md"] = build_index_md(caps)
     files["references/cheatsheet.md"] = build_cheatsheet_md(caps, bundle["book"])
 
     available = {p.removeprefix("references/") for p in files if p.startswith("references/")}
     for name in ("overview.md", "glossary.md"):
-        src = bundle_dir / "book" / name
+        src = contained_path(bundle_dir, f"book/{name}")
         if src.exists():
             files[f"references/{name}"] = sanitize_links(src.read_text(encoding="utf-8"), available)
     return files
 
 
+def validate_directory_name(name: str) -> None:
+    if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name):
+        raise ValueError(f"Invalid skill directory name: {name!r}")
+
+
 def write_tree(files: dict[str, str], out: Path) -> None:
-    for rel, content in files.items():
-        p = out / rel
+    destinations = [(contained_path(out, rel), content) for rel, content in files.items()]
+    for path, _ in destinations:
+        if path.exists() and path.stat().st_nlink > 1:
+            raise ValueError(f"Output file has multiple hard links: {path}")
+    for p, content in destinations:
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_bytes(content.encode("utf-8"))
 

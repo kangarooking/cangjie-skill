@@ -27,9 +27,9 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from cangjie_common import TOOL_VERSION, dump_json, load_yaml  # noqa: E402
+from cangjie_common import TOOL_VERSION, contained_path, load_bundle  # noqa: E402
 from compile_single import (active_capabilities, build_tree, capability_resources,
-                            promoted_capabilities, resource_links, write_tree)  # noqa: E402
+                            promoted_capabilities, resource_links, validate_directory_name, write_tree)  # noqa: E402
 
 
 def build_promoted_skill_md(cap: dict, bundle: dict, card_text: str) -> str:
@@ -56,10 +56,11 @@ def build_promoted_skill_md(cap: dict, bundle: dict, card_text: str) -> str:
 
 def compile_pack_tree(bundle_dir: Path, *, allow_over_budget: bool = False) -> dict[str, str]:
     """返回 {相对路径: 内容}，含路由入口、晋级 Skill 与 destinations 审计清单。"""
-    bundle = load_yaml(bundle_dir / "verified.yaml")
+    bundle = load_bundle(bundle_dir)
     caps = active_capabilities(bundle)
     promoted = promoted_capabilities(bundle)
     router_name = bundle["router_entry"]["name"]
+    validate_directory_name(router_name)
     budget = int(bundle.get("promotion_budget", 8))
 
     # 不变量 1：每个 active capability 恰好一个主要去向
@@ -81,7 +82,7 @@ def compile_pack_tree(bundle_dir: Path, *, allow_over_budget: bool = False) -> d
 
     # 晋级 Skill：自包含，不引用跨目录路径（不变量 3 由内容构造保证 + 校验兜底）
     for cap in promoted:
-        card_text = (bundle_dir / cap["card"]).read_text(encoding="utf-8")
+        card_text = contained_path(bundle_dir, cap["card"]).read_text(encoding="utf-8")
         skill_md = build_promoted_skill_md(cap, bundle, card_text) + resource_links(cap)
         if "references/capabilities/" in skill_md or f"../{router_name}" in skill_md:
             raise SystemExit(f"[invariant] 晋级 Skill {cap['slug']} 引用了跨目录路径，必须自包含")

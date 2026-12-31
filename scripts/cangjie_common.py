@@ -10,10 +10,12 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import ntpath
+import stat
 import shutil
 import time
 import uuid
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 try:
     import yaml
@@ -43,6 +45,43 @@ def _require_yaml() -> None:
             "缺少 PyYAML，无法解析 YAML。请先安装：python3 -m pip install pyyaml"
             "（`cangjie.py doctor` 不依赖它，可先运行自检。）"
         )
+
+
+def reject_redirect(path: Path) -> None:
+    try:
+        info = path.lstat()
+    except FileNotFoundError:
+        return
+    if stat.S_ISLNK(info.st_mode) or getattr(info, "st_file_attributes", 0) & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+        raise ValueError(f"Path redirects through a symlink or reparse point: {path}")
+
+
+def windows_reserved(name: str) -> bool:
+    if hasattr(ntpath, "isreserved"):
+        return ntpath.isreserved(name)
+    return PureWindowsPath(name).is_reserved()
+
+
+def contained_path(root: Path, relative: str) -> Path:
+    # Interpret separators consistently on Windows and POSIX, including in old manifests.
+    parts = relative.replace("\\", "/").split("/")
+    for part in parts:
+        if (not part or part.endswith((" ", ".")) or windows_reserved(part)
+                or any(ord(char) < 32 or char in '<>:"|?*' for char in part)):
+            raise ValueError(f"Expected a contained relative path: {relative!r}")
+    reject_redirect(root)
+    root = root.resolve()
+    path = root
+    for part in parts:
+        path = path / part
+        reject_redirect(path)
+    if not path.resolve().is_relative_to(root):
+        raise ValueError(f"Path escapes its root: {relative!r}")
+    return path
+
+
+def load_bundle(bundle_dir: Path) -> dict:
+    return load_yaml(contained_path(bundle_dir, "verified.yaml"))
 
 
 def load_yaml(path: Path) -> dict:
@@ -121,7 +160,7 @@ def new_run_id() -> str:
 
 def create_run_workdir(sidecar: Path, run_id: str | None = None) -> Path:
     run_id = run_id or new_run_id()
-    workdir = sidecar / "runs" / run_id
+    workdir = contained_path(sidecar, f"runs/{run_id}")
     workdir.mkdir(parents=True, exist_ok=False)
     return workdir
 
@@ -164,13 +203,13 @@ def collect_published_hashes(out_dir: Path) -> dict[str, str]:
 
 def detect_local_edits(target: Path) -> list[str]:
     """比对目标目录当前文件与 BUILD_MANIFEST 发布哈希，返回被手工修改/删除的文件列表。"""
-    manifest_path = target / MANIFEST_NAME
+    manifest_path = contained_path(target, MANIFEST_NAME)
     if not manifest_path.exists():
         return []
     published = load_json(manifest_path).get("published_hashes", {})
     edited = []
     for rel, digest in published.items():
-        f = target / rel
+        f = contained_path(target, rel)
         if not f.exists():
             edited.append(f"{rel} (已删除)")
         elif sha256_file(f) != digest:

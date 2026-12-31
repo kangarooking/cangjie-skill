@@ -17,7 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from cangjie_common import dump_json, load_yaml  # noqa: E402
+from cangjie_common import dump_json, load_bundle  # noqa: E402
 from compile_single import active_capabilities, promoted_capabilities  # noqa: E402
 
 POLICY = "single-first-v1"
@@ -31,7 +31,7 @@ PURPOSE_TO_MODE = {
 
 
 def decide(bundle_dir: Path, requested: str, purpose: str | None, *, trigger_validation_ready: bool = False) -> dict:
-    bundle = load_yaml(bundle_dir / "verified.yaml")
+    bundle = load_bundle(bundle_dir)
     caps = active_capabilities(bundle)
     promoted = promoted_capabilities(bundle)
     budget = int(bundle.get("promotion_budget", 8))
@@ -78,7 +78,7 @@ def decide(bundle_dir: Path, requested: str, purpose: str | None, *, trigger_val
 
 
 def render_report(decision: dict, bundle_dir: Path) -> str:
-    bundle = load_yaml(bundle_dir / "verified.yaml")
+    bundle = load_bundle(bundle_dir)
     return f"""# 输出策略决策报告
 
 推荐：**{decision['selected']}**（requested: {decision['requested']}，策略 {decision['decision_policy']}）
